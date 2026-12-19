@@ -9,45 +9,67 @@ async function wiseQuote(from: string, to: string, amount: number) {
     Authorization: `Bearer ${WISE_API_KEY}`,
   };
 
-  // Step 1: get profile ID
-  const profRes = await fetch("https://api.wise.com/v2/profiles", { headers });
-  if (!profRes.ok) {
-    const body = await profRes.text().catch(() => "");
-    throw new Error(`Wise profiles ${profRes.status}: ${body.slice(0, 200)}`);
+  // Try public Wise rate (no auth, reliable)
+  let publicRate = 0;
+  try {
+    const rRes = await fetch(
+      `https://wise.com/rates/history+live?source=${from}&target=${to}&length=1&resolution=hourly&unit=day`,
+      { cache: "no-store" }
+    );
+    if (rRes.ok) {
+      const arr: any[] = await rRes.json();
+      publicRate = Number(arr?.[arr.length - 1]?.value) || 0;
+    }
+  } catch {}
+
+  // Try authenticated quote (profile + quote)
+  try {
+    const profRes = await fetch("https://api.wise.com/v2/profiles", { headers });
+    if (profRes.ok) {
+      const profiles: any[] = await profRes.json();
+      const personal = profiles.find((p) => p.type === "PERSONAL") || profiles[0];
+      if (personal?.id) {
+        const qRes = await fetch("https://api.wise.com/v3/quotes", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            profile: personal.id,
+            sourceCurrency: from,
+            targetCurrency: to,
+            sourceAmount: amount,
+            payOut: "BANK_TRANSFER",
+          }),
+        });
+        if (qRes.ok) {
+          const q: any = await qRes.json();
+          const rate = Number(q.rate) || publicRate;
+          const fee =
+            Number(q.paymentOptions?.[0]?.fee?.total?.amount) ||
+            Number(q.fee?.total?.amount) ||
+            0;
+          const receive =
+            Number(q.targetAmount) ||
+            Number(q.paymentOptions?.[0]?.targetAmount) ||
+            Math.max(0, (amount - fee) * rate);
+          if (rate > 0) {
+            return { rate, fee, receive, source: "wise-api" };
+          }
+        }
+      }
+    }
+  } catch {}
+
+  // Fallback to public rate
+  if (publicRate > 0) {
+    return {
+      rate: publicRate,
+      fee: 0,
+      receive: amount * publicRate,
+      source: "wise-public",
+    };
   }
-  const profiles: any[] = await profRes.json();
-  const personal = profiles.find((p) => p.type === "PERSONAL") || profiles[0];
-  if (!personal?.id) throw new Error("Wise profile not found");
 
-  // Step 2: create quote
-  const qRes = await fetch("https://api.wise.com/v3/quotes", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      profile: personal.id,
-      sourceCurrency: from,
-      targetCurrency: to,
-      sourceAmount: amount,
-      payOut: "BANK_TRANSFER",
-    }),
-  });
-  if (!qRes.ok) {
-    const body = await qRes.text().catch(() => "");
-    throw new Error(`Wise quote ${qRes.status}: ${body.slice(0, 200)}`);
-  }
-  const q: any = await qRes.json();
-
-  const rate = Number(q.rate) || 0;
-  const fee =
-    Number(q.paymentOptions?.[0]?.fee?.total?.amount) ||
-    Number(q.fee?.total?.amount) ||
-    0;
-  const receive =
-    Number(q.targetAmount) ||
-    Number(q.paymentOptions?.[0]?.targetAmount) ||
-    Math.max(0, (amount - fee) * rate);
-
-  return { rate, fee, receive };
+  return null;
 }
 
 export async function GET(req: NextRequest) {
@@ -57,11 +79,9 @@ export async function GET(req: NextRequest) {
   const amount = Number(searchParams.get("amount") || "500");
 
   const errors: string[] = [];
-
-  // 1) Try Wise live quote
   try {
     const q = await wiseQuote(from, to, amount);
-    if (q.rate > 0) {
+    if (q && q.rate > 0) {
       return NextResponse.json({
         quotes: [
           {
@@ -69,41 +89,12 @@ export async function GET(req: NextRequest) {
             rate: q.rate,
             fee: q.fee,
             receive: q.receive,
-            source: "wise-live",
+            source: q.source,
           },
         ],
-        source: "wise",
+        source: q.source,
         note: "",
       });
-    }
-  } catch (e: any) {
-    errors.push(e.message);
-  }
-
-  // 2) Try Wise public rate endpoint (no auth required)
-  try {
-    const rRes = await fetch(
-      `https://wise.com/rates/history+live?source=${from}&target=${to}&length=1&resolution=hourly&unit=day`,
-      { cache: "no-store" }
-    );
-    if (rRes.ok) {
-      const arr: any[] = await rRes.json();
-      const rate = Number(arr?.[arr.length - 1]?.value) || 0;
-      if (rate > 0) {
-        return NextResponse.json({
-          quotes: [
-            {
-              provider: "Wise",
-              rate,
-              fee: 0,
-              receive: amount * rate,
-              source: "wise-public",
-            },
-          ],
-          source: "wise-public",
-          note: "Wise public rate (fee not included) — edit fee manually.",
-        });
-      }
     }
   } catch (e: any) {
     errors.push(e.message);
@@ -112,7 +103,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     quotes: [],
     source: "manual",
-    note: `Live quotes unavailable for ${from} to ${to}. Edit rate & fee manually below.`,
+    note: `Live Wise quote unavailable for ${from} -> ${to}. Edit rate & fee manually below.`,
     debug: errors,
   });
 }

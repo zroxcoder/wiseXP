@@ -2,25 +2,39 @@
 import { useEffect, useMemo, useState } from "react";
 import Header from "@/components/layout/Header";
 import { useLang } from "@/lib/i18n/LanguageContext";
-import { CURRENCIES, PROVIDER_SEED } from "@/lib/currencies";
-import { Plus, RefreshCw, Info } from "lucide-react";
+import { CURRENCIES } from "@/lib/currencies";
+import { RefreshCw, Info, Plus } from "lucide-react";
+
+type DeliveryMode = "bank" | "wallet" | "cash";
 
 type PayoutMethod = {
   id: string;
   name: string;
   color: string;
+  /** percent fee (applied to invoice amount) */
   pctFee: number;
-  fixedFee: number;
+  /** fixed fee defined in USD (converted to invoice currency using NRB) */
+  fixedFeeUsd: number;
+  /** fixed fee directly in invoice currency (overrides fixedFeeUsd if > 0) */
+  fixedFeeLocal?: number;
+  /** FX markup % applied to NRB buying rate */
   fxMarkup: number;
-  source: "live" | "manual";
+  /** for Wise only */
+  isWise?: boolean;
+  /** for Remitly tiered fee */
+  isRemitly?: boolean;
+  /** for SWIFT */
+  isSwift?: boolean;
+  /** custom notes */
+  note?: string;
 };
 
-const SEED_METHODS: PayoutMethod[] = [
-  { ...PROVIDER_SEED[3], id: "wise", pctFee: 0.45, fixedFee: 0, fxMarkup: 0.45, source: "manual" },
-  { ...PROVIDER_SEED[2], id: "remitly", pctFee: 1.0, fixedFee: 1.99, fxMarkup: 1.2, source: "manual" },
-  { id: "payoneer", name: "Payoneer", color: "#FF4800", pctFee: 1.0, fixedFee: 0, fxMarkup: 1.5, source: "manual" },
-  { id: "swift", name: "SWIFT Bank", color: "#64748B", pctFee: 0.5, fixedFee: 15, fxMarkup: 0.8, source: "manual" },
-];
+const USD_TO_CURRENCY_FALLBACK: Record<string, number> = {
+  USD: 1, EUR: 0.92, GBP: 0.79, CHF: 0.88, AUD: 1.52, CAD: 1.36,
+  SGD: 1.34, JPY: 149, CNY: 7.24, SAR: 3.75, QAR: 3.64, THB: 35.5,
+  AED: 3.67, MYR: 4.7, KRW: 1330, SEK: 10.5, DKK: 6.9, HKD: 7.8,
+  KWD: 0.31, BHD: 0.38, OMR: 0.385, INR: 83,
+};
 
 export default function FreelancerPage() {
   const { t, lang } = useLang();
@@ -30,23 +44,48 @@ export default function FreelancerPage() {
   const amount = Number(amountInput) || 0;
   const [currency, setCurrency] = useState("USD");
   const [hours, setHours] = useState<number | "">("");
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("bank");
 
   const [nrbBuy, setNrbBuy] = useState<number | null>(null);
+  const [nrbSell, setNrbSell] = useState<number | null>(null);
   const [nrbUnit, setNrbUnit] = useState<number>(1);
   const [nrbDate, setNrbDate] = useState<string>("");
   const [nrbLoading, setNrbLoading] = useState(true);
+  const [allNrbRates, setAllNrbRates] = useState<any[]>([]);
 
-  const [methods, setMethods] = useState<PayoutMethod[]>(SEED_METHODS);
+  const [wiseLive, setWiseLive] = useState<{ rate: number; fee: number } | null>(null);
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [note, setNote] = useState("");
-  const [wiseLive, setWiseLive] = useState<{ rate: number; fee: number } | null>(null);
+
+  const [methods, setMethods] = useState<PayoutMethod[]>([
+    { id: "wise", name: "Wise", color: "#2563EB", pctFee: 0.45, fixedFeeUsd: 0, fxMarkup: 0.45, isWise: true },
+    { id: "remitly", name: "Remitly", color: "#D97706", pctFee: 0, fixedFeeUsd: 1.99, fxMarkup: 1.2, isRemitly: true },
+    { id: "payoneer", name: "Payoneer", color: "#FF4800", pctFee: 4.0, fixedFeeUsd: 0, fxMarkup: 0 },
+    { id: "swift", name: "SWIFT Bank", color: "#64748B", pctFee: 0.15, fixedFeeUsd: 15, fxMarkup: 0.8, isSwift: true },
+  ]);
 
   const fmt = (n: number) =>
     new Intl.NumberFormat(isNe ? "ne-NP" : "en-US", {
       maximumFractionDigits: 2,
     }).format(Number.isFinite(n) ? n : 0);
 
-  // NRB benchmark
+  // Load all NRB rates once
+  useEffect(() => {
+    let cancelled = false;
+    async function loadAll() {
+      try {
+        const res = await fetch("/api/rates/nrb");
+        const json = await res.json();
+        if (!cancelled && Array.isArray(json.rates)) {
+          setAllNrbRates(json.rates);
+        }
+      } catch {}
+    }
+    loadAll();
+    return () => { cancelled = true; };
+  }, []);
+
+  // NRB rate for selected currency
   useEffect(() => {
     let cancelled = false;
     async function loadNrb() {
@@ -58,10 +97,14 @@ export default function FreelancerPage() {
         const match = json.rates?.find((r: any) => r.currency.iso3 === currency);
         if (match) {
           setNrbBuy(Number(match.buy));
+          setNrbSell(Number(match.sell));
           setNrbUnit(Number(match.currency.unit) || 1);
           setNrbDate(match.date);
         } else {
           setNrbBuy(null);
+          setNrbSell(null);
+          setNrbUnit(1);
+          setNrbDate("");
         }
       } catch {
         if (!cancelled) setNrbBuy(null);
@@ -75,22 +118,31 @@ export default function FreelancerPage() {
 
   const nrbUnitRate = nrbBuy ? nrbBuy / nrbUnit : 0;
 
-  // Live quote refresh
+  // USD -> selected currency conversion rate for converting USD fixed fees
+  const usdToSelected = useMemo(() => {
+    if (currency === "USD") return 1;
+    // Find USD and selected currency in NRB list to cross-convert
+    const usd = allNrbRates.find((r: any) => r.currency.iso3 === "USD");
+    const sel = allNrbRates.find((r: any) => r.currency.iso3 === currency);
+    if (usd && sel) {
+      const usdNpr = Number(usd.buy) / Number(usd.currency.unit || 1);
+      const selNpr = Number(sel.buy) / Number(sel.currency.unit || 1);
+      if (selNpr > 0) return usdNpr / selNpr;
+    }
+    return USD_TO_CURRENCY_FALLBACK[currency] || 1;
+  }, [currency, allNrbRates]);
+
+  // Wise live quote (public rate + API fee)
   async function refreshQuotes() {
     setLoadingQuotes(true);
     setNote("");
-    setWiseLive(null);
-
     try {
       const res = await fetch(`/api/quotes?from=${currency}&to=NPR&amount=${amount}`);
       const json = await res.json();
-
       if (Array.isArray(json.quotes) && json.quotes.length > 0) {
         const q = json.quotes[0];
-        const wiseRate = Number(q.rate) || 0;
-        const wiseFee = Number(q.fee) || 0;
-        if (wiseRate > 0) {
-          setWiseLive({ rate: wiseRate, fee: wiseFee });
+        if (Number(q.rate) > 0) {
+          setWiseLive({ rate: Number(q.rate), fee: Number(q.fee) || 0 });
         }
         setNote(json.note || "");
       } else if (json.note) {
@@ -104,32 +156,55 @@ export default function FreelancerPage() {
   }
 
   useEffect(() => {
-    if (!nrbLoading && amount > 0) {
-      refreshQuotes();
-    }
+    if (!nrbLoading && amount > 0) refreshQuotes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currency, amount, nrbLoading]);
 
   const nrbRefNpr = amount * nrbUnitRate;
 
-  // Compute results using Wise live if available for the Wise row
+  // Fixed fee in local currency for each method
+  function fixedFeeInCurrency(m: PayoutMethod): number {
+    if (m.fixedFeeLocal && m.fixedFeeLocal > 0) return m.fixedFeeLocal;
+
+    // Remitly tiered USD fee -> convert to local currency
+    if (m.isRemitly) {
+      const usdAmount = amount / usdToSelected; // invoice value in USD
+      let usdFee = 1.99;
+      if (deliveryMode === "cash") usdFee = 3.99;
+      else if (usdAmount >= 500) usdFee = 0;
+      return usdFee * usdToSelected;
+    }
+
+    // SWIFT inward Nepal = NIL on receiver side; sender pays flat + %
+    if (m.isSwift) {
+      return m.fixedFeeUsd * usdToSelected;
+    }
+
+    return (m.fixedFeeUsd || 0) * usdToSelected;
+  }
+
   const results = useMemo(() => {
     const arr = methods.map((m) => {
-      const isWise = m.id === "wise";
-      const pctFeeAmount = isWise && wiseLive ? 0 : (amount * m.pctFee) / 100;
-      const fixedFee = isWise && wiseLive ? wiseLive.fee : m.fixedFee;
+      const pctFeeAmount = (amount * m.pctFee) / 100;
+      let fixedFee = fixedFeeInCurrency(m);
+
+      // Wise uses live quote if available
+      let pctFee = m.pctFee;
+      let rate = nrbUnitRate * (1 - m.fxMarkup / 100);
+      if (m.isWise && wiseLive && wiseLive.rate > 0) {
+        pctFee = 0;
+        fixedFee = wiseLive.fee * usdToSelected; // Wise API fee is usually in source currency (approx)
+        rate = wiseLive.rate;
+      }
+
       const afterFees = Math.max(0, amount - pctFeeAmount - fixedFee);
-      const rate =
-        isWise && wiseLive && wiseLive.rate > 0
-          ? wiseLive.rate
-          : nrbUnitRate * (1 - m.fxMarkup / 100);
       const netNpr = afterFees * rate;
       const effectiveRate = amount > 0 ? netNpr / amount : 0;
       const diffNpr = netNpr - nrbRefNpr;
       const diffPct = nrbRefNpr > 0 ? (diffNpr / nrbRefNpr) * 100 : 0;
+
       return {
         ...m,
-        gross: amount,
         pctFeeAmount,
         fixedFee,
         rate,
@@ -137,9 +212,18 @@ export default function FreelancerPage() {
         effectiveRate,
         diffNpr,
         diffPct,
-        isLiveWise: isWise && !!wiseLive,
+        // Special per-method info for notes
+        remitlyUsdFee:
+          m.isRemitly
+            ? deliveryMode === "cash"
+              ? 3.99
+              : amount / usdToSelected >= 500
+              ? 0
+              : 1.99
+            : undefined,
       };
     });
+
     const sorted = [...arr].sort((a, b) => b.netNpr - a.netNpr);
     return arr.map((r) => ({
       ...r,
@@ -150,7 +234,7 @@ export default function FreelancerPage() {
           ? "second"
           : null,
     }));
-  }, [methods, amount, nrbUnitRate, nrbRefNpr, wiseLive]);
+  }, [methods, amount, nrbUnitRate, nrbRefNpr, wiseLive, deliveryMode, usdToSelected]);
 
   const updateMethod = (id: string, patch: Partial<PayoutMethod>) =>
     setMethods((ms) => ms.map((m) => (m.id === id ? { ...m, ...patch } : m)));
@@ -163,9 +247,8 @@ export default function FreelancerPage() {
         name: `Method ${String.fromCharCode(65 + ms.length)}`,
         color: "#64748B",
         pctFee: 1,
-        fixedFee: 0,
+        fixedFeeUsd: 0,
         fxMarkup: 1,
-        source: "manual",
       },
     ]);
 
@@ -217,6 +300,27 @@ export default function FreelancerPage() {
 
           <div>
             <label className="text-xs font-medium text-slate-500">
+              {isNe ? "रेमिटली डेलिभरी माध्यम" : "Remitly delivery mode"}
+            </label>
+            <select
+              value={deliveryMode}
+              onChange={(e) => setDeliveryMode(e.target.value as DeliveryMode)}
+              className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2.5 bg-white"
+            >
+              <option value="bank">
+                {isNe ? "बैंक डिपोजिट" : "Bank deposit"} — {isNe ? "$1.99 (<$500) / $0 ($500+)" : "$1.99 (<$500) / $0 ($500+)"}
+              </option>
+              <option value="wallet">
+                {isNe ? "मोबाइल वालेट" : "Mobile wallet"} — {isNe ? "$1.99 (<$500) / $0 ($500+)" : "$1.99 (<$500) / $0 ($500+)"}
+              </option>
+              <option value="cash">
+                {isNe ? "क्यास पिकअप" : "Cash pickup"} — $3.99
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-slate-500">
               {isNe ? "काम गरेको घण्टा (वैकल्पिक)" : "Hours worked (optional)"}
             </label>
             <input
@@ -231,11 +335,7 @@ export default function FreelancerPage() {
             <div className="flex justify-between">
               <span className="text-slate-500">{isNe ? "NRB सन्दर्भ" : "NRB Reference"}</span>
               <span className="font-semibold">
-                {nrbLoading
-                  ? t.common.loading
-                  : nrbBuy
-                  ? `${fmt(nrbBuy)} NPR / ${nrbUnit} (${nrbDate})`
-                  : "—"}
+                {nrbLoading ? t.common.loading : nrbBuy ? `${fmt(nrbBuy)} NPR / ${nrbUnit}` : "—"}
               </span>
             </div>
             <div className="flex justify-between">
@@ -243,11 +343,15 @@ export default function FreelancerPage() {
               <span className="font-bold text-[#2563EB]">NPR {fmt(nrbRefNpr)}</span>
             </div>
             {wiseLive && (
-              <div className="flex justify-between text-emerald-700">
-                <span>{isNe ? "Wise लाइभ दर" : "Wise Live Rate"}</span>
+              <div className="flex justify-between text-slate-600">
+                <span>{isNe ? "Wise दर" : "Wise rate"}</span>
                 <span className="font-semibold">{fmt(wiseLive.rate)}</span>
               </div>
             )}
+            <div className="flex justify-between text-slate-500">
+              <span>{isNe ? "USD → " + currency : "USD → " + currency}</span>
+              <span>{fmt(usdToSelected, 4)}</span>
+            </div>
           </div>
 
           <button
@@ -266,17 +370,17 @@ export default function FreelancerPage() {
 
           <div className="pt-2 border-t border-slate-100">
             <p className="text-sm font-semibold mb-2">
-              {isNe ? "प्रोभाइडर शुल्क विवरण" : "Provider fee assumptions"}
+              {isNe ? "प्रोभाइडर शुल्क (सम्पादन योग्य)" : "Provider fees (editable)"}
             </p>
-            <div className="grid grid-cols-[1.2fr_0.8fr_0.8fr_0.8fr] gap-1.5 text-[11px] text-slate-500 mb-1 px-1">
+            <div className="grid grid-cols-[1.4fr_0.8fr_1fr_0.9fr] gap-1.5 text-[11px] text-slate-500 mb-1 px-1">
               <span>{isNe ? "माध्यम" : "Method"}</span>
               <span>%</span>
-              <span>{isNe ? "स्थिर" : "Fixed"}</span>
+              <span>{isNe ? "स्थिर (USD)" : "Fixed (USD)"}</span>
               <span>Markup</span>
             </div>
             <div className="space-y-1.5">
               {methods.map((m) => (
-                <div key={m.id} className="grid grid-cols-[1.2fr_0.8fr_0.8fr_0.8fr] gap-1.5 items-center">
+                <div key={m.id} className="grid grid-cols-[1.4fr_0.8fr_1fr_0.9fr] gap-1.5 items-center">
                   <span className="flex items-center gap-1 text-xs font-medium truncate">
                     <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: m.color }} />
                     {m.name}
@@ -287,8 +391,8 @@ export default function FreelancerPage() {
                     className="border border-slate-200 rounded px-1.5 py-1 text-xs w-full"
                   />
                   <input
-                    type="number" step="0.01" value={m.fixedFee}
-                    onChange={(e) => updateMethod(m.id, { fixedFee: Number(e.target.value) })}
+                    type="number" step="0.01" value={m.fixedFeeUsd}
+                    onChange={(e) => updateMethod(m.id, { fixedFeeUsd: Number(e.target.value) })}
                     className="border border-slate-200 rounded px-1.5 py-1 text-xs w-full"
                   />
                   <input
@@ -307,41 +411,71 @@ export default function FreelancerPage() {
               {isNe ? "माध्यम थप्नुहोस्" : "Add method"}
             </button>
           </div>
+
+          {/* Provider fee notes */}
+          <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1.5">
+            <p className="font-semibold text-slate-600">
+              {isNe ? "प्रोभाइडर शुल्क जानकारी:" : "Provider fee notes:"}
+            </p>
+            <p>
+              <strong>Wise:</strong>{" "}
+              {isNe
+                ? "वास्तविक लाइभ API दर + शुल्क प्रयोग गरिन्छ।"
+                : "uses real live API rate & fee."}
+            </p>
+            <p>
+              <strong>Remitly:</strong>{" "}
+              {isNe
+                ? "बैंक/वालेट: $1.99 (<$500) वा $0 ($500+); क्यास पिकअप: $3.99 (USD मा, तपाईंको मुद्रामा रूपान्तरण)।"
+                : "bank/wallet: $1.99 (<$500) or $0 ($500+); cash pickup: $3.99 (USD, converted to your currency)."}
+            </p>
+            <p>
+              <strong>Payoneer:</strong>{" "}
+              {isNe
+                ? "क्रस-बोर्डर नेपाल withdrawal ~4% प्रभावकारी लागत (FX स्प्रेड सहित)।"
+                : "cross-border Nepal withdrawal ~4% effective cost (incl. FX spread)."}
+            </p>
+            <p>
+              <strong>SWIFT Bank:</strong>{" "}
+              {isNe
+                ? "नेपाल आगमन SWIFT = 0% (NRB); प्रेषक/मध्यस्थ शुल्क ~$15 + 0.15%।"
+                : "inward Nepal SWIFT = 0% (NRB); sender/intermediary fee ~$15 + 0.15%."}
+            </p>
+          </div>
         </section>
 
         {/* RIGHT: CARDS + MATRIX */}
         <section className="xl:col-span-8 space-y-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {results.map((r) => (
               <div
                 key={r.id}
-                className="card p-4 border-t-4"
+                className="card p-4 border-t-4 flex flex-col justify-between"
                 style={{ borderTopColor: r.color }}
               >
-                <p className="text-sm font-semibold flex items-center gap-2 text-[#0F172A]">
-                  <span className="w-2 h-2 rounded-full" style={{ background: r.color }} />
-                  {r.name}
-                  {r.isLiveWise && (
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
-                      LIVE
+                <div>
+                  <p className="text-sm font-semibold flex items-center gap-2 text-[#0F172A]">
+                    <span className="w-2 h-2 rounded-full" style={{ background: r.color }} />
+                    {r.name}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-2">
+                    {isNe ? "नेट प्राप्त" : "Net received"}
+                  </p>
+                  <p className="text-xl font-bold text-[#0F172A] leading-tight">
+                    NPR {fmt(r.netNpr)}
+                  </p>
+                  {r.badge && (
+                    <span className={r.badge === "highest" ? "pill-highest" : "pill-second"}>
+                      {r.badge === "highest" ? t.calc.highest : t.calc.secondHighest}
                     </span>
                   )}
-                </p>
-                <p className="text-[11px] text-slate-500 mt-2">
-                  {isNe ? "नेट प्राप्त" : "Net received"}
-                </p>
-                <p className="text-xl font-bold text-[#0F172A] leading-tight">
-                  NPR {fmt(r.netNpr)}
-                </p>
-                {r.badge && (
-                  <span className={r.badge === "highest" ? "pill-highest" : "pill-second"}>
-                    {r.badge === "highest" ? t.calc.highest : t.calc.secondHighest}
-                  </span>
-                )}
-                <p className="text-[11px] text-slate-500 mt-2">
-                  {isNe ? "प्रभावकारी दर" : "Effective rate"}
-                </p>
-                <p className="text-xs font-semibold">{fmt(r.effectiveRate)}</p>
+                </div>
+                <div className="mt-3 pt-3 border-t border-slate-100">
+                  <p className="text-[11px] text-slate-500">
+                    {isNe ? "प्रभावकारी दर" : "Effective rate"}
+                  </p>
+                  <p className="text-xs font-semibold">{fmt(r.effectiveRate)}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -360,19 +494,19 @@ export default function FreelancerPage() {
                 <tr className="border-t border-slate-100">
                   <td className="p-3 text-slate-500">{isNe ? "कुल रकम" : "Gross amount"}</td>
                   {results.map((r) => (
-                    <td key={r.id} className="p-3 text-right">{currency} {fmt(r.gross)}</td>
+                    <td key={r.id} className="p-3 text-right">{currency} {fmt(r.gross ?? amount)}</td>
                   ))}
                 </tr>
                 <tr className="border-t border-slate-100">
                   <td className="p-3 text-slate-500">{isNe ? "% शुल्क" : "% Fee"}</td>
                   {results.map((r) => (
-                    <td key={r.id} className="p-3 text-right">{fmt(r.pctFeeAmount)}</td>
+                    <td key={r.id} className="p-3 text-right">{currency} {fmt(r.pctFeeAmount)}</td>
                   ))}
                 </tr>
                 <tr className="border-t border-slate-100">
                   <td className="p-3 text-slate-500">{isNe ? "स्थिर शुल्क" : "Fixed fee"}</td>
                   {results.map((r) => (
-                    <td key={r.id} className="p-3 text-right">{fmt(r.fixedFee)}</td>
+                    <td key={r.id} className="p-3 text-right">{currency} {fmt(r.fixedFee)}</td>
                   ))}
                 </tr>
                 <tr className="border-t border-slate-100">
