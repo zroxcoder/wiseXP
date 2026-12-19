@@ -8,7 +8,6 @@ import {
   History,
   Briefcase,
   Repeat,
-  LineChart,
   Sparkles,
   BookOpen,
 } from "lucide-react";
@@ -22,8 +21,7 @@ export default function Sidebar() {
     { href: "/calculator", label: t.nav.calculator, icon: Calculator },
     { href: "/tracker", label: t.nav.tracker, icon: History },
     { href: "/freelancer", label: t.nav.freelancer, icon: Briefcase },
-    { href: "/converter", label: t.nav.converter, icon: Repeat },
-    { href: "/rate-history", label: t.nav.rateHistory, icon: LineChart },
+    { href: "/converter", label: lang === "ne" ? "मुद्रा परिवर्तक र दर इतिहास" : "Converter & Rate History", icon: Repeat },
     { href: "/ai", label: t.nav.ai, icon: Sparkles },
     { href: "/learn", label: t.nav.learn, icon: BookOpen },
   ];
