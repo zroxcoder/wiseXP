@@ -35,7 +35,6 @@ const DEFAULTS: ProviderRow[] = [
 export default function CalculatorPage() {
   const { t, lang } = useLang();
 
-  // Keep amount as string so user can clear input without stuck "0"
   const [amountInput, setAmountInput] = useState<string>("500");
   const amount = Number(amountInput) || 0;
 
@@ -71,7 +70,6 @@ export default function CalculatorPage() {
     );
   }, [lang]);
 
-  // Fetch NRB rate
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -109,7 +107,6 @@ export default function CalculatorPage() {
   const effectiveNrbBuy = nrbBuy ?? (Number(manualNrb) || 0);
   const nrbUnitRate = effectiveNrbBuy > 0 ? effectiveNrbBuy / nrbUnit : 0;
 
-  // Compute results
   const results = useMemo(() => {
     const arr = providers.map((p) => {
       const pctFeeAmount = (amount * p.pctFee) / 100;
@@ -229,9 +226,7 @@ export default function CalculatorPage() {
       await navigator.clipboard.writeText(text);
       setCopiedToast(true);
       setTimeout(() => setCopiedToast(false), 2000);
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 
   function printReceipt() {
@@ -240,18 +235,16 @@ export default function CalculatorPage() {
       window.print();
       return;
     }
-
     const receiptHtml = el.outerHTML;
-    const title = receiptLang === "ne"
-      ? "wiseXP — भुक्तानी रसिद"
-      : "wiseXP — Remittance Payment Receipt";
-
+    const title =
+      receiptLang === "ne"
+        ? "wiseXP — भुक्तानी रसिद"
+        : "wiseXP — Remittance Payment Receipt";
     const win = window.open("", "_blank", "width=820,height=900");
     if (!win) {
       window.print();
       return;
     }
-
     win.document.write(`
 <!DOCTYPE html>
 <html lang="${receiptLang === "ne" ? "ne" : "en"}">
@@ -261,54 +254,20 @@ export default function CalculatorPage() {
   <style>
     @page { size: A4 portrait; margin: 16mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body {
-      font-family: Inter, "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
-      color: #0F172A;
-      background: #fff;
-      margin: 0;
-      padding: 0;
-      font-size: 12px;
-      line-height: 1.45;
-    }
-    #wisexp-receipt-print {
-      width: 100%;
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 0;
-      border: 1px solid #E2E8F0;
-      border-radius: 12px;
-      padding: 20px 22px;
-    }
-    .flex { display: flex; }
-    .justify-between { justify-content: space-between; }
-    .items-center { align-items: center; }
-    .items-baseline { align-items: baseline; }
-    .space-y-1\\.5 > * + * { margin-top: 6px; }
-    .space-y-2\\.5 > * + * { margin-top: 10px; }
-    .border-b { border-bottom: 1px solid #F1F5F9; }
-    .border-t { border-top: 1px solid #E2E8F0; }
-    .pt-2 { padding-top: 8px; }
-    .pb-2 { padding-bottom: 8px; }
-    .text-right { text-align: right; }
-    .font-extrabold { font-weight: 800; }
-    .font-bold { font-weight: 700; }
-    .font-semibold { font-weight: 600; }
+    body { font-family: Inter, "Noto Sans Devanagari", system-ui, sans-serif; color: #0F172A; background: #fff; margin: 0; padding: 0; font-size: 12px; line-height: 1.45; }
+    #wisexp-receipt-print { width: 100%; max-width: 680px; margin: 0 auto; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px 22px; }
+    .flex { display: flex; } .justify-between { justify-content: space-between; } .items-center { align-items: center; } .items-baseline { align-items: baseline; }
+    .space-y-1\\.5 > * + * { margin-top: 6px; } .space-y-2\\.5 > * + * { margin-top: 10px; }
+    .border-b { border-bottom: 1px solid #F1F5F9; } .border-t { border-top: 1px solid #E2E8F0; }
+    .pt-2 { padding-top: 8px; } .pb-2 { padding-bottom: 8px; } .text-right { text-align: right; }
+    .font-extrabold { font-weight: 800; } .font-bold { font-weight: 700; } .font-semibold { font-weight: 600; }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .text-\\[\\#0F172A\\] { color: #0F172A; }
-    .text-\\[\\#2563EB\\] { color: #2563EB; }
-    .text-slate-500 { color: #64748B; }
-    .text-slate-400 { color: #94A3B8; }
-    .text-emerald-600 { color: #059669; }
-    .text-red-600 { color: #DC2626; }
-    .text-base { font-size: 15px; }
-    .text-sm { font-size: 13px; }
-    .text-xs { font-size: 12px; }
-    .text-\\[10px\\] { font-size: 10px; }
-    .text-\\[11px\\] { font-size: 11px; }
-    @media print {
-      body { margin: 0; }
-      #wisexp-receipt-print { page-break-inside: avoid; break-inside: avoid; }
-    }
+    .text-\\[\\#0F172A\\] { color: #0F172A; } .text-\\[\\#2563EB\\] { color: #2563EB; }
+    .text-slate-500 { color: #64748B; } .text-slate-400 { color: #94A3B8; }
+    .text-emerald-600 { color: #059669; } .text-red-600 { color: #DC2626; }
+    .text-base { font-size: 15px; } .text-sm { font-size: 13px; } .text-xs { font-size: 12px; }
+    .text-\\[10px\\] { font-size: 10px; } .text-\\[11px\\] { font-size: 11px; }
+    @media print { body { margin: 0; } #wisexp-receipt-print { page-break-inside: avoid; break-inside: avoid; } }
   </style>
 </head>
 <body>
@@ -321,8 +280,7 @@ export default function CalculatorPage() {
     };
   </script>
 </body>
-</html>
-    `);
+</html>`);
     win.document.close();
   }
 
@@ -330,41 +288,21 @@ export default function CalculatorPage() {
 
   return (
     <main className="min-h-screen pb-10">
-      <style jsx global>{`
-        @media print {
-          @page {
-            size: A4 portrait;
-            margin: 14mm;
-          }
-          html, body {
-            height: auto !important;
-            overflow: hidden !important;
-            background: #fff !important;
-          }
-        }
-      `}</style>
-
       <Header title={t.calc.title} subtitle={t.calc.subtitle} />
 
       <div className="p-5 lg:p-6 max-w-[1440px] mx-auto grid grid-cols-1 xl:grid-cols-12 gap-5">
-        {/* LEFT: INPUTS (5 cols on xl) */}
+        {/* LEFT: INPUTS */}
         <section className="xl:col-span-5 card p-5 space-y-4">
           <div>
-            <label className="text-xs font-medium text-slate-500">
-              {t.calc.amount}
-            </label>
+            <label className="text-xs font-medium text-slate-500">{t.calc.amount}</label>
             <div className="flex mt-1 border border-slate-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[#2563EB]/20">
               <input
                 type="number"
                 min={0}
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
-                onFocus={(e) => {
-                  if (e.target.value === "0") setAmountInput("");
-                }}
-                onBlur={() => {
-                  if (amountInput === "") setAmountInput("0");
-                }}
+                onFocus={(e) => { if (e.target.value === "0") setAmountInput(""); }}
+                onBlur={() => { if (amountInput === "") setAmountInput("0"); }}
                 placeholder="0"
                 className="flex-1 px-3 py-2.5 outline-none text-base"
               />
@@ -374,18 +312,14 @@ export default function CalculatorPage() {
                 className="border-l border-slate-200 px-3 bg-slate-50 text-sm font-medium"
               >
                 {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code}
-                  </option>
+                  <option key={c.code} value={c.code}>{c.code}</option>
                 ))}
               </select>
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-500">
-              {t.calc.payoutCurrency}
-            </label>
+            <label className="text-xs font-medium text-slate-500">{t.calc.payoutCurrency}</label>
             <div className="mt-1 border border-slate-200 rounded-lg px-3 py-2.5 flex items-center justify-between bg-slate-50">
               <span className="text-sm font-semibold text-[#0F172A]">
                 NPR {isNe ? "(नेपाली रुपैयाँ)" : "(Nepalese Rupee)"}
@@ -404,8 +338,7 @@ export default function CalculatorPage() {
               ) : effectiveNrbBuy > 0 ? (
                 <>
                   <span className="font-semibold">
-                    {fmt(effectiveNrbBuy)} NPR /{" "}
-                    {nrbUnit > 1 ? `${nrbUnit} units` : "unit"}
+                    {fmt(effectiveNrbBuy)} NPR / {nrbUnit > 1 ? `${nrbUnit} units` : "unit"}
                   </span>
                   <span className="text-xs text-slate-500">{nrbDate}</span>
                 </>
@@ -435,10 +368,7 @@ export default function CalculatorPage() {
             </div>
             <div className="space-y-2">
               {providers.map((p) => (
-                <div
-                  key={p.id}
-                  className="grid grid-cols-[1.3fr_0.8fr_0.9fr_0.8fr] gap-2 items-center"
-                >
+                <div key={p.id} className="grid grid-cols-[1.3fr_0.8fr_0.9fr_0.8fr] gap-2 items-center">
                   <button
                     type="button"
                     onClick={() => setSelectedProviderId(p.id)}
@@ -449,37 +379,22 @@ export default function CalculatorPage() {
                     }`}
                     title="Select for receipt"
                   >
-                    <span
-                      className="w-2 h-2 rounded-full flex-shrink-0"
-                      style={{ background: p.color }}
-                    />
+                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: p.color }} />
                     <span className="truncate">{p.name}</span>
                   </button>
                   <input
-                    type="number"
-                    step="0.01"
-                    value={p.pctFee}
-                    onChange={(e) =>
-                      updateProvider(p.id, { pctFee: Number(e.target.value) })
-                    }
+                    type="number" step="0.01" value={p.pctFee}
+                    onChange={(e) => updateProvider(p.id, { pctFee: Number(e.target.value) })}
                     className="border border-slate-200 rounded px-1.5 py-1.5 text-xs w-full"
                   />
                   <input
-                    type="number"
-                    step="0.01"
-                    value={p.fixedFee}
-                    onChange={(e) =>
-                      updateProvider(p.id, { fixedFee: Number(e.target.value) })
-                    }
+                    type="number" step="0.01" value={p.fixedFee}
+                    onChange={(e) => updateProvider(p.id, { fixedFee: Number(e.target.value) })}
                     className="border border-slate-200 rounded px-1.5 py-1.5 text-xs w-full"
                   />
                   <input
-                    type="number"
-                    step="0.01"
-                    value={p.fxMarkup}
-                    onChange={(e) =>
-                      updateProvider(p.id, { fxMarkup: Number(e.target.value) })
-                    }
+                    type="number" step="0.01" value={p.fxMarkup}
+                    onChange={(e) => updateProvider(p.id, { fxMarkup: Number(e.target.value) })}
                     className="border border-slate-200 rounded px-1.5 py-1.5 text-xs w-full"
                   />
                 </div>
@@ -494,7 +409,7 @@ export default function CalculatorPage() {
           </div>
         </section>
 
-        {/* MIDDLE: PROVIDER CARDS + MATRIX (4 cols on xl) */}
+        {/* MIDDLE: CARDS + MATRIX */}
         <section className="xl:col-span-4 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             {results.map((r) => (
@@ -503,39 +418,22 @@ export default function CalculatorPage() {
                 type="button"
                 onClick={() => setSelectedProviderId(r.id)}
                 className={`card p-3.5 border-t-4 text-left transition ${
-                  selectedProviderId === r.id
-                    ? "ring-2 ring-[#2563EB]/40"
-                    : "hover:shadow-sm"
+                  selectedProviderId === r.id ? "ring-2 ring-[#2563EB]/40" : "hover:shadow-sm"
                 }`}
                 style={{ borderTopColor: r.color }}
               >
                 <p className="text-xs font-semibold flex items-center gap-1.5 text-[#0F172A]">
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ background: r.color }}
-                  />
+                  <span className="w-2 h-2 rounded-full" style={{ background: r.color }} />
                   {r.name}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-1.5">
-                  {t.calc.netReceived}
-                </p>
-                <p className="text-lg font-bold text-[#0F172A] leading-tight">
-                  NPR {fmt(r.netReceived)}
-                </p>
+                <p className="text-[11px] text-slate-500 mt-1.5">{t.calc.netReceived}</p>
+                <p className="text-lg font-bold text-[#0F172A] leading-tight">NPR {fmt(r.netReceived)}</p>
                 {r.badge && (
-                  <span
-                    className={
-                      r.badge === "highest" ? "pill-highest" : "pill-second"
-                    }
-                  >
-                    {r.badge === "highest"
-                      ? t.calc.highest
-                      : t.calc.secondHighest}
+                  <span className={r.badge === "highest" ? "pill-highest" : "pill-second"}>
+                    {r.badge === "highest" ? t.calc.highest : t.calc.secondHighest}
                   </span>
                 )}
-                <p className="text-[11px] text-slate-500 mt-2">
-                  {t.calc.effectiveRate}
-                </p>
+                <p className="text-[11px] text-slate-500 mt-2">{t.calc.effectiveRate}</p>
                 <p className="text-xs font-semibold">{fmt(r.effectiveRate)}</p>
               </button>
             ))}
@@ -546,11 +444,7 @@ export default function CalculatorPage() {
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
                   <th className="text-left p-2.5"> </th>
-                  {results.map((r) => (
-                    <th key={r.id} className="text-right p-2.5">
-                      {r.name}
-                    </th>
-                  ))}
+                  {results.map((r) => <th key={r.id} className="text-right p-2.5">{r.name}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -563,22 +457,13 @@ export default function CalculatorPage() {
                 ].map(([label, fn]: any) => (
                   <tr key={label} className="border-t border-slate-100">
                     <td className="p-2.5 text-slate-500">{label}</td>
-                    {results.map((r) => (
-                      <td key={r.id} className="p-2.5 text-right">
-                        {fn(r)}
-                      </td>
-                    ))}
+                    {results.map((r) => <td key={r.id} className="p-2.5 text-right">{fn(r)}</td>)}
                   </tr>
                 ))}
                 <tr className="border-t-2 border-slate-200 bg-slate-50 font-bold">
                   <td className="p-2.5">{t.calc.netReceived} (NPR)</td>
                   {results.map((r) => (
-                    <td
-                      key={r.id}
-                      className="p-2.5 text-right text-[#2563EB]"
-                    >
-                      {fmt(r.netReceived)}
-                    </td>
+                    <td key={r.id} className="p-2.5 text-right text-[#2563EB]">{fmt(r.netReceived)}</td>
                   ))}
                 </tr>
               </tbody>
@@ -587,19 +472,16 @@ export default function CalculatorPage() {
 
           <div className="card p-3.5 flex items-center justify-between text-xs">
             <div>
-              <p className="text-slate-500">
-                {t.calc.nrbReference} ({t.calc.buyingRate})
-              </p>
+              <p className="text-slate-500">{t.calc.nrbReference} ({t.calc.buyingRate})</p>
               <p className="font-semibold text-[#0F172A]">
-                NPR {fmt(nrbFullRef)} · {nrbDate || "—"} · {t.calc.rateSource}:
-                NRB
+                NPR {fmt(nrbFullRef)} · {nrbDate || "—"} · {t.calc.rateSource}: NRB
               </p>
             </div>
             <span className="text-slate-400">unit: {nrbUnit}</span>
           </div>
         </section>
 
-        {/* RIGHT: PAYMENT RECEIPT GENERATOR (3 cols on xl) */}
+        {/* RIGHT: RECEIPT */}
         <section className="xl:col-span-3 space-y-4">
           <div className="card p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -610,28 +492,19 @@ export default function CalculatorPage() {
               <div className="flex rounded-md border border-slate-200 overflow-hidden text-[11px]">
                 <button
                   onClick={() => setReceiptLang("en")}
-                  className={`px-2 py-1 font-medium ${
-                    receiptLang === "en"
-                      ? "bg-[#2563EB] text-white"
-                      : "bg-white text-slate-600"
-                  }`}
+                  className={`px-2 py-1 font-medium ${receiptLang === "en" ? "bg-[#2563EB] text-white" : "bg-white text-slate-600"}`}
                 >
                   EN
                 </button>
                 <button
                   onClick={() => setReceiptLang("ne")}
-                  className={`px-2 py-1 font-medium ${
-                    receiptLang === "ne"
-                      ? "bg-[#2563EB] text-white"
-                      : "bg-white text-slate-600"
-                  }`}
+                  className={`px-2 py-1 font-medium ${receiptLang === "ne" ? "bg-[#2563EB] text-white" : "bg-white text-slate-600"}`}
                 >
                   नेपाली
                 </button>
               </div>
             </div>
 
-            {/* Printable Receipt Card */}
             <div
               id="wisexp-receipt-print"
               ref={receiptRef}
@@ -643,9 +516,7 @@ export default function CalculatorPage() {
                     wise<span className="text-[#2563EB]">XP</span>
                   </p>
                   <p className="text-[10px] text-slate-400">
-                    {receiptLang === "ne"
-                      ? "रेमिट्यान्स भुक्तानी रसिद"
-                      : "Remittance Payment Receipt"}
+                    {receiptLang === "ne" ? "रेमिट्यान्स भुक्तानी रसिद" : "Remittance Payment Receipt"}
                   </p>
                 </div>
                 <div className="text-right text-[10px] text-slate-500">
@@ -656,51 +527,31 @@ export default function CalculatorPage() {
 
               <div className="space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">
-                    {receiptLang === "ne" ? "पठाइएको रकम" : "Amount Sent"}
-                  </span>
-                  <span className="font-semibold">
-                    {currency} {fmt(amount)}
-                  </span>
+                  <span className="text-slate-500">{receiptLang === "ne" ? "पठाइएको रकम" : "Amount Sent"}</span>
+                  <span className="font-semibold">{currency} {fmt(amount)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">
-                    {receiptLang === "ne" ? "प्रोभाइडर" : "Provider"}
-                  </span>
+                  <span className="text-slate-500">{receiptLang === "ne" ? "प्रोभाइडर" : "Provider"}</span>
                   <span className="font-semibold">{selectedResult?.name}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">
-                    {receiptLang === "ne" ? "% शुल्क" : "% Fee"}
-                  </span>
-                  <span>
-                    {currency} {fmt(selectedResult?.pctFeeAmount || 0)}
-                  </span>
+                  <span className="text-slate-500">{receiptLang === "ne" ? "% शुल्क" : "% Fee"}</span>
+                  <span>{currency} {fmt(selectedResult?.pctFeeAmount || 0)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">
-                    {receiptLang === "ne" ? "स्थिर शुल्क" : "Fixed Fee"}
-                  </span>
-                  <span>
-                    {currency} {fmt(selectedResult?.fixedFee || 0)}
-                  </span>
+                  <span className="text-slate-500">{receiptLang === "ne" ? "स्थिर शुल्क" : "Fixed Fee"}</span>
+                  <span>{currency} {fmt(selectedResult?.fixedFee || 0)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">
-                    {receiptLang === "ne" ? "प्रोभाइडर दर" : "Provider FX Rate"}
-                  </span>
+                  <span className="text-slate-500">{receiptLang === "ne" ? "प्रोभाइडर दर" : "Provider FX Rate"}</span>
                   <span>{fmt(selectedResult?.providerRate || 0)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">
-                    NRB ({fmt(effectiveNrbBuy)}/{nrbUnit})
-                  </span>
+                  <span className="text-slate-500">NRB ({fmt(effectiveNrbBuy)}/{nrbUnit})</span>
                   <span>{nrbDate || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">
-                    {receiptLang === "ne" ? "FX लागत" : "FX Cost"}
-                  </span>
+                  <span className="text-slate-500">{receiptLang === "ne" ? "FX लागत" : "FX Cost"}</span>
                   <span>NPR {fmt(selectedResult?.fxCost || 0)}</span>
                 </div>
               </div>
@@ -715,27 +566,13 @@ export default function CalculatorPage() {
               </div>
 
               <div className="flex justify-between text-[11px]">
-                <span className="text-slate-500">
-                  {receiptLang === "ne" ? "प्रभावकारी दर" : "Effective Rate"}
-                </span>
-                <span className="font-semibold">
-                  {fmt(selectedResult?.effectiveRate || 0)}
-                </span>
+                <span className="text-slate-500">{receiptLang === "ne" ? "प्रभावकारी दर" : "Effective Rate"}</span>
+                <span className="font-semibold">{fmt(selectedResult?.effectiveRate || 0)}</span>
               </div>
               <div className="flex justify-between text-[11px]">
-                <span className="text-slate-500">
-                  {receiptLang === "ne" ? "NRB सँग फरक" : "vs NRB Reference"}
-                </span>
-                <span
-                  className={
-                    (selectedResult?.diffNpr || 0) >= 0
-                      ? "text-emerald-600 font-semibold"
-                      : "text-red-600 font-semibold"
-                  }
-                >
-                  {(selectedResult?.diffNpr || 0) >= 0 ? "+" : ""}NPR{" "}
-                  {fmt(selectedResult?.diffNpr || 0)} (
-                  {fmt(selectedResult?.diffPct || 0)}%)
+                <span className="text-slate-500">{receiptLang === "ne" ? "NRB सँग फरक" : "vs NRB Reference"}</span>
+                <span className={(selectedResult?.diffNpr || 0) >= 0 ? "text-emerald-600 font-semibold" : "text-red-600 font-semibold"}>
+                  {(selectedResult?.diffNpr || 0) >= 0 ? "+" : ""}NPR {fmt(selectedResult?.diffNpr || 0)} ({fmt(selectedResult?.diffPct || 0)}%)
                 </span>
               </div>
 
@@ -746,41 +583,21 @@ export default function CalculatorPage() {
               </p>
             </div>
 
-            {/* Receipt Actions */}
             <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={printReceipt}
-                className="btn-primary flex items-center justify-center gap-1.5 text-xs py-2"
-              >
-                <Printer size={14} />{" "}
-                {isNe ? "प्रिन्ट / PDF" : "Print / PDF"}
+              <button onClick={printReceipt} className="btn-primary flex items-center justify-center gap-1.5 text-xs py-2">
+                <Printer size={14} /> {isNe ? "प्रिन्ट / PDF" : "Print / PDF"}
               </button>
-              <button
-                onClick={copyReceipt}
-                className="border border-slate-200 rounded-lg flex items-center justify-center gap-1.5 text-xs py-2 hover:bg-slate-50 text-slate-700 font-medium"
-              >
+              <button onClick={copyReceipt} className="border border-slate-200 rounded-lg flex items-center justify-center gap-1.5 text-xs py-2 hover:bg-slate-50 text-slate-700 font-medium">
                 <Copy size={14} /> {isNe ? "कपी" : "Copy"}
               </button>
             </div>
 
-            <button
-              onClick={saveToTracker}
-              className="w-full border border-[#2563EB] text-[#2563EB] rounded-lg flex items-center justify-center gap-1.5 text-xs py-2 hover:bg-[#EFF6FF] font-semibold"
-            >
-              <Save size={14} />{" "}
-              {isNe ? "ट्र्याकरमा सेभ गर्नुहोस्" : "Save to Tracker"}
+            <button onClick={saveToTracker} className="w-full border border-[#2563EB] text-[#2563EB] rounded-lg flex items-center justify-center gap-1.5 text-xs py-2 hover:bg-[#EFF6FF] font-semibold">
+              <Save size={14} /> {isNe ? "ट्र्याकरमा सेभ गर्नुहोस्" : "Save to Tracker"}
             </button>
 
-            {savedToast && (
-              <p className="text-xs text-emerald-600 text-center">
-                {t.calc.savedToast}
-              </p>
-            )}
-            {copiedToast && (
-              <p className="text-xs text-emerald-600 text-center">
-                {isNe ? "रसिद कपी भयो!" : "Receipt copied!"}
-              </p>
-            )}
+            {savedToast && <p className="text-xs text-emerald-600 text-center">{t.calc.savedToast}</p>}
+            {copiedToast && <p className="text-xs text-emerald-600 text-center">{isNe ? "रसिद कपी भयो!" : "Receipt copied!"}</p>}
           </div>
 
           <div className="card p-3 flex items-center justify-between text-xs text-slate-500">
@@ -794,4 +611,3 @@ export default function CalculatorPage() {
     </main>
   );
 }
-
