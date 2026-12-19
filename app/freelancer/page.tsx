@@ -64,9 +64,9 @@ export default function FreelancerPage() {
     { id: "swift", name: "SWIFT Bank", color: "#64748B", pctFee: 0.15, fixedFeeUsd: 15, fxMarkup: 0.8, isSwift: true },
   ]);
 
-  const fmt = (n: number) =>
+  const fmt = (n: number, max = 2) =>
     new Intl.NumberFormat(isNe ? "ne-NP" : "en-US", {
-      maximumFractionDigits: 2,
+      maximumFractionDigits: max,
     }).format(Number.isFinite(n) ? n : 0);
 
   // Load all NRB rates once
@@ -494,7 +494,7 @@ export default function FreelancerPage() {
                 <tr className="border-t border-slate-100">
                   <td className="p-3 text-slate-500">{isNe ? "कुल रकम" : "Gross amount"}</td>
                   {results.map((r) => (
-                    <td key={r.id} className="p-3 text-right">{currency} {fmt(r.gross ?? amount)}</td>
+                    <td key={r.id} className="p-3 text-right">{currency} {fmt(amount)}</td>
                   ))}
                 </tr>
                 <tr className="border-t border-slate-100">
@@ -553,3 +553,6 @@ export default function FreelancerPage() {
     </main>
   );
 }
+
+
+
