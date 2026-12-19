@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" fill="none">
+  <circle cx="28" cy="28" r="24" fill="#0F172A"/>
+  <path d="M15 20L20.5 36L28 24L35.5 36L41 20" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="41" cy="16" r="3.5" fill="#2563EB"/>
+  <text x="62" y="36" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="24" fill="#0F172A">wise</text>
+  <text x="122" y="36" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="24" fill="#2563EB">XP</text>
+</svg>
