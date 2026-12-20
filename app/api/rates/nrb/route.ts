@@ -10,6 +10,9 @@ export async function GET() {
       rates,
     });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 502 });
+    return NextResponse.json(
+      { error: e?.message || "NRB fetch failed" },
+      { status: 502 }
+    );
   }
 }
