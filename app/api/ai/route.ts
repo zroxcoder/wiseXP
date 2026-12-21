@@ -88,7 +88,6 @@ async function callGroq(
     let text = json?.choices?.[0]?.message?.content || "";
     if (!text) throw new Error(`Groq empty: ${JSON.stringify(json).slice(0, 300)}`);
 
-    // Strip any trailing disclaimer sentence the model might still add
     text = text
       .replace(/\n*\*?This advice is general[^\n]*/gi, "")
       .replace(/\n*\*?For personalized guidance[^\n]*/gi, "")

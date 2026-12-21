@@ -9,7 +9,7 @@ async function wiseQuote(from: string, to: string, amount: number) {
     Authorization: `Bearer ${WISE_API_KEY}`,
   };
 
-  // Try public Wise rate (no auth, reliable)
+
   let publicRate = 0;
   try {
     const rRes = await fetch(
@@ -22,7 +22,7 @@ async function wiseQuote(from: string, to: string, amount: number) {
     }
   } catch {}
 
-  // Try authenticated quote (profile + quote)
+ 
   try {
     const profRes = await fetch("https://api.wise.com/v2/profiles", { headers });
     if (profRes.ok) {
@@ -59,7 +59,7 @@ async function wiseQuote(from: string, to: string, amount: number) {
     }
   } catch {}
 
-  // Fallback to public rate
+  
   if (publicRate > 0) {
     return {
       rate: publicRate,

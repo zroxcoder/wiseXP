@@ -44,7 +44,7 @@ export default function ConverterPage() {
       maximumFractionDigits: max,
     }).format(Number.isFinite(n) ? n : 0);
 
-  // Load all NRB rates once (for quick table + NPR pairs)
+  // 
   useEffect(() => {
     let cancelled = false;
     async function loadAll() {
@@ -62,14 +62,14 @@ export default function ConverterPage() {
     };
   }, []);
 
-  // Load conversion rate whenever from/to changes
+  // 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       setLoading(true);
       setSource("");
       try {
-        // Case A: to === NPR -> use NRB buying rate
+        // 
         if (to === "NPR" && from !== "NPR") {
           const res = await fetch("/api/rates/nrb");
           const json = await res.json();
@@ -89,7 +89,7 @@ export default function ConverterPage() {
           return;
         }
 
-        // Case B: from === NPR -> invert NRB buying rate of target currency
+        // 
         if (from === "NPR" && to !== "NPR") {
           const res = await fetch("/api/rates/nrb");
           const json = await res.json();
@@ -110,7 +110,7 @@ export default function ConverterPage() {
           return;
         }
 
-        // Case C: cross currency (neither NPR) -> Frankfurter
+        // 
         if (from !== "NPR" && to !== "NPR") {
           const res = await fetch(`/api/rates/history?base=${from}&quote=${to}`);
           const json = await res.json();
@@ -138,7 +138,7 @@ export default function ConverterPage() {
     };
   }, [from, to, isNe]);
 
-  // Load 30-day history for chart
+  // 
   useEffect(() => {
     let cancelled = false;
     async function loadHistory() {

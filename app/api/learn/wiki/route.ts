@@ -1,6 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 
-// Built-in fallback definitions so cards never show "unavailable"
 const FALLBACK: Record<string, { en: string; ne: string; url: string }> = {
   "exchange rate": {
     en: "An exchange rate is the rate at which one currency is exchanged for another. Nepal Rastra Bank (NRB) publishes daily buying and selling rates as official references.",

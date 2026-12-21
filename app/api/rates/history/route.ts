@@ -7,9 +7,7 @@ export async function GET(req: NextRequest) {
   const from = searchParams.get("from");
   const to = searchParams.get("to");
 
-  // NOTE: Frankfurter does NOT include NPR (ECB currencies only).
-  // We use Frankfurter for cross-currency history (e.g., USD→EUR)
-  // and NRB historical API for NPR series.
+  
   const params = new URLSearchParams();
   if (from) params.set("from", from);
   if (to) params.set("to", to);

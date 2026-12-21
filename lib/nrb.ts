@@ -92,12 +92,7 @@ async function fetchLatestFromNrb(): Promise<NrbRate[]> {
   throw lastError || new Error("No NRB rates found in the last 7 days");
 }
 
-/**
- * Get NRB rates with cache + dedupe.
- * - Fresh cache (<10 min) returns instantly.
- * - Concurrent callers share one in-flight request.
- * - If NRB fails but stale cache exists, return stale cache (never 502).
- */
+
 export async function fetchNrbRates(): Promise<NrbRate[]> {
   const now = Date.now();
 
