@@ -20,7 +20,6 @@ type Msg = {
   time: string;
 };
 
-/** Simple safe formatter for bullets + **bold** */
 function RichText({ text }: { text: string }) {
   const lines = text.split(/\r?\n/);
   const formatInline = (line: string) => {
@@ -43,7 +42,7 @@ function RichText({ text }: { text: string }) {
         const trimmed = line.trim();
         if (!trimmed) return <div key={idx} className="h-1" />;
 
-        // Bullet
+        
         if (/^[-•*]\s+/.test(trimmed)) {
           return (
             <div key={idx} className="flex gap-2">
@@ -53,7 +52,7 @@ function RichText({ text }: { text: string }) {
           );
         }
 
-        // Numbered
+        
         if (/^\d+\.\s+/.test(trimmed)) {
           return (
             <div key={idx} className="flex gap-2">
@@ -65,7 +64,7 @@ function RichText({ text }: { text: string }) {
           );
         }
 
-        // Heading-like (### or short bold)
+        
         if (/^#{1,3}\s+/.test(trimmed)) {
           return (
             <p key={idx} className="font-bold text-[#0F172A] pt-1">
@@ -228,7 +227,7 @@ export default function AIPage() {
       />
 
       <div className="p-5 lg:p-6 max-w-4xl w-full mx-auto flex-1 flex flex-col">
-        {/* Starter chips */}
+        {/* */}
         {messages.length === 0 && (
           <div className="mb-4">
             <p className="text-xs font-medium text-slate-500 mb-2">
@@ -359,7 +358,7 @@ export default function AIPage() {
           </div>
         )}
 
-        {/* Input bar */}
+        {/* */}
         <div className="flex gap-2 mt-4">
           <input
             value={input}
@@ -386,7 +385,7 @@ export default function AIPage() {
           </button>
         </div>
 
-        {/* Bottom toolbar */}
+        {/**/}
         <div className="flex items-center justify-between mt-3 text-xs text-slate-400">
           <span>
             {isNe
