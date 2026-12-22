@@ -7,7 +7,6 @@ const BodySchema = z.object({
   context: z.record(z.string(), z.any()).optional(),
 });
 
-// Detect Devanagari script in the question — if present, force Nepali answer
 function detectLang(question: string, uiLang: "en" | "ne"): "en" | "ne" {
   if (/[\u0900-\u097F]/.test(question)) return "ne";
   return uiLang;
