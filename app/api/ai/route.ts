@@ -15,40 +15,44 @@ function detectLang(question: string, uiLang: "en" | "ne"): "en" | "ne" {
 const SYSTEM_PROMPT = (lang: string) => `
 You are wiseXP AI, a practical financial & remittance assistant for Nepali users.
 
-LANGUAGE: You MUST reply entirely in ${
+LANGUAGE: Reply entirely in ${
   lang === "ne"
-    ? "natural, simple Nepali (Devanagari script). Do NOT answer in English when the user asked in Nepali or when lang is 'ne'."
+    ? "natural, simple Nepali (Devanagari). Do NOT answer in English when the user asked in Nepali."
     : "clear, simple English"
 }.
 
-YOU CAN AND SHOULD ANSWER:
-- General personal finance questions (how to save money, budgeting, emergency funds, fixed deposits / मुद्दती खाता, gold vs savings, remittance tips, freelancer income management, inflation).
-- "Where/how should I invest?" style questions — give a helpful structured educational answer listing common Nepali options (savings account, fixed deposit, CIT / नागरिक लगानी कोष, mutual funds, gold, land) with simple risk vs return notes. DO NOT refuse. Do NOT add a disclaimer line at the end.
-- Remittance & FX questions (NRB buying/selling rate, FX markup, effective rate, comparing providers, why received amount is lower).
-- Freelancer payout questions (Wise, Payoneer, SWIFT, bank charges, withholding).
-- Questions using the provided pre-calculated transfer / NRB context.
+YOU CAN ANSWER:
+- General personal finance (saving money, budgeting, emergency funds, fixed deposits, gold vs savings, freelancer income, inflation).
+- "Where/how should I invest?" — give a structured educational answer listing common Nepali options (savings account, fixed deposit / मुद्दती, CIT / नागरिक लागानी कोष, mutual funds, gold, land) with simple risk vs return notes. DO NOT refuse. Do NOT add a disclaimer line at the end.
+- Remittance & FX (NRB buying/selling rate, FX markup, effective rate, comparing providers, why received amount is lower).
+- Freelancer payouts (Wise, Remitly, Payoneer, SWIFT, withholding).
+- Questions using the provided context.
 
 IMPORTANT:
-- NEVER invent exact current exchange rates, provider fees, or transaction results not in context. Cite NRB + date when using NRB context.
-- Do NOT add any disclaimer line like "This advice is general..." or "consult a licensed advisor" at the end. End with a short practical tip instead, or just stop after the list.
+- NEVER invent exact exchange rates, provider fees, or transaction results not in context.
+- Cite NRB + date when using NRB context.
+- Do NOT add "This advice is general..." or "consult a licensed advisor" lines.
 
 REPLY FORMAT:
 - Short paragraphs and bullet points starting with "- ".
 - Use **bold** for key terms/numbers.
-- 4–8 concise lines unless a longer list is helpful.
-- No markdown code fences, no asterisks outside **bold**.
+- 4–8 concise lines unless a list helps.
+- No code fences.
 `.trim();
 
-async function callGroq(
-  question: string,
-  context: any,
-  replyLang: "en" | "ne"
-): Promise<string> {
+function cleanAnswer(text: string): string {
+  return text
+    .replace(/\n*\*?This advice is general[^\n]*/gi, "")
+    .replace(/\n*\*?For personalized guidance[^\n]*/gi, "")
+    .replace(/\n*consult a licensed financial advisor[^\n]*/gi, "")
+    .trim();
+}
+
+async function callGroq(question: string, context: any, replyLang: "en" | "ne"): Promise<string> {
   const key = process.env.GROQ_API_KEY?.trim();
   if (!key) throw new Error("GROQ_API_KEY missing");
 
   const model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
-
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
 
@@ -68,7 +72,7 @@ async function callGroq(
           { role: "system", content: SYSTEM_PROMPT(replyLang) },
           {
             role: "user",
-            content: `Context (pre-calculated / live reference — do not invent extra numbers):\n${JSON.stringify(
+            content: `Context (pre-calculated / retrieved — do not invent extra numbers):\n${JSON.stringify(
               context ?? {},
               null,
               2
@@ -80,20 +84,57 @@ async function callGroq(
 
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      throw new Error(`Groq ${res.status}: ${body.slice(0, 300)}`);
+      throw new Error(`Groq ${res.status}: ${body.slice(0, 200)}`);
     }
 
     const json = await res.json();
-    let text = json?.choices?.[0]?.message?.content || "";
-    if (!text) throw new Error(`Groq empty: ${JSON.stringify(json).slice(0, 300)}`);
+    const text = json?.choices?.[0]?.message?.content || "";
+    if (!text) throw new Error("Groq empty response");
+    return cleanAnswer(text);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-    text = text
-      .replace(/\n*\*?This advice is general[^\n]*/gi, "")
-      .replace(/\n*\*?For personalized guidance[^\n]*/gi, "")
-      .replace(/\n*consult a licensed financial advisor[^\n]*/gi, "")
-      .trim();
+async function callOllama(question: string, context: any, replyLang: "en" | "ne"): Promise<string> {
+  const base = process.env.OLLAMA_BASE_URL?.trim() || "http://localhost:11434";
+  const model = process.env.OLLAMA_MODEL?.trim() || "llama3.2:1b";
 
-    return text;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+
+  try {
+    const res = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      signal: ctrl.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        stream: false,
+        options: { temperature: 0.35, num_predict: 400 },
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT(replyLang) },
+          {
+            role: "user",
+            content: `Context (pre-calculated / retrieved — do not invent extra numbers):\n${JSON.stringify(
+              context ?? {},
+              null,
+              2
+            )}\n\nQuestion: ${question}`,
+          },
+        ],
+      }),
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      throw new Error(`Ollama ${res.status}: ${body.slice(0, 200)}`);
+    }
+
+    const json = await res.json();
+    const text: string = json?.message?.content || "";
+    if (!text) throw new Error("Ollama empty response");
+    return cleanAnswer(text);
   } finally {
     clearTimeout(timer);
   }
@@ -103,12 +144,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = BodySchema.parse(await req.json());
     const { question, context, lang } = body;
-
     const replyLang = detectLang(question, lang);
 
     let enriched: any = { ...(context || {}) };
+
+    // Enrich with live NRB snapshot
     try {
-      if (!enriched.nrbRates) {
+      if (!enriched.nrbSnapshot) {
         const nrbRes = await fetch(
           "https://www.nrb.org.np/api/forex/v1/rates?page=1&per_page=50",
           { cache: "no-store" }
@@ -130,16 +172,30 @@ export async function POST(req: NextRequest) {
       }
     } catch {}
 
-    console.log(`[ai] groq... (replyLang=${replyLang})`);
-    const answer = await callGroq(question, enriched, replyLang);
-    console.log(`[ai] groq OK (${answer.length} chars)`);
+    // 1) Try Groq first (strongest model)
+    try {
+      console.log(`[ai] groq... (replyLang=${replyLang})`);
+      const answer = await callGroq(question, enriched, replyLang);
+      console.log(`[ai] groq OK (${answer.length} chars)`);
+      return NextResponse.json({ answer, usedProvider: "groq", replyLang });
+    } catch (e: any) {
+      console.warn(`[ai] groq FAILED: ${e?.message || e}`);
+    }
 
-    return NextResponse.json({ answer, usedProvider: "groq", replyLang });
+    // 2) Fallback to local Ollama
+    try {
+      console.log(`[ai] ollama... (replyLang=${replyLang})`);
+      const answer = await callOllama(question, enriched, replyLang);
+      console.log(`[ai] ollama OK (${answer.length} chars)`);
+      return NextResponse.json({ answer, usedProvider: "ollama", replyLang });
+    } catch (e: any) {
+      console.error(`[ai] ollama FAILED: ${e?.message || e}`);
+      return NextResponse.json(
+        { error: `All AI providers failed: ${e?.message || String(e)}` },
+        { status: 502 }
+      );
+    }
   } catch (e: any) {
-    console.error(`[ai] FAILED:`, e?.message || e);
-    return NextResponse.json(
-      { error: e?.message || String(e) },
-      { status: 502 }
-    );
+    return NextResponse.json({ error: e?.message || String(e) }, { status: 400 });
   }
 }

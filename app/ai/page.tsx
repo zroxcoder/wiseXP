@@ -18,6 +18,7 @@ type Msg = {
   role: "user" | "ai";
   text: string;
   time: string;
+  provider?: string;
 };
 
 function RichText({ text }: { text: string }) {
@@ -177,9 +178,9 @@ export default function AIPage() {
         ]);
       } else {
         setMessages((m) => [
-          ...m,
-          { role: "ai", text: json.answer, time: nowTime() },
-        ]);
+        ...m,
+        { role: "ai", text: json.answer, time: nowTime(), provider: json.usedProvider },
+      ]);
       }
     } catch (e: any) {
       const msg = e?.message || "Network error";
@@ -296,7 +297,7 @@ export default function AIPage() {
                         : "border-slate-200 text-slate-400"
                     }`}
                   >
-                    <span>{m.time}</span>
+                    <span className="flex items-center gap-2">{m.time}{m.role === "ai" && m.provider && (<span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] font-semibold">{m.provider === "ollama" ? "Ollama (local)" : m.provider}</span>)}</span>
                     {m.role === "ai" && (
                       <button
                         onClick={() => copyMsg(i, m.text)}
@@ -405,3 +406,4 @@ export default function AIPage() {
     </main>
   );
 }
+

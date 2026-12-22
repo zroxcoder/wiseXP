@@ -182,7 +182,14 @@ const LESSONS: Lesson[] = [
   },
 ];
 
-type WikiState = { loading: boolean; title?: string; extract?: string; url?: string; source?: string; error?: string };
+type WikiState = {
+  loading: boolean;
+  title?: string;
+  extract?: string;
+  url?: string;
+  source?: string;
+  error?: string;
+};
 type Paper = { title: string; authors: string; year: string | number; journal: string; url: string };
 type FinderResult = { title: string; extract: string; url: string };
 type FinderMsg = {
@@ -190,6 +197,7 @@ type FinderMsg = {
   text: string;
   results?: FinderResult[];
   lessonMatch?: Lesson;
+  provider?: string;
 };
 
 function isGreeting(q: string) {
@@ -215,7 +223,6 @@ export default function LearnPage() {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [finderMsgs, finding, open]);
 
-  // Sequential Wikipedia loading (avoid rate limit)
   useEffect(() => {
     let cancelled = false;
     async function loadAll() {
@@ -242,8 +249,7 @@ export default function LearnPage() {
             },
           }));
         } catch (e: any) {
-          if (!cancelled)
-            setWiki((w) => ({ ...w, [i]: { loading: false, error: e.message } }));
+          if (!cancelled) setWiki((w) => ({ ...w, [i]: { loading: false, error: e.message } }));
         }
         await new Promise((r) => setTimeout(r, 250));
       }
@@ -269,7 +275,7 @@ export default function LearnPage() {
     }
   }
 
-  // Smarter Finder: greeting filter -> lesson-first -> Wikipedia
+  // RAG Flow: greeting → lesson → Wikipedia → Ollama/Groq synthesis
   async function runFinder(query: string) {
     const text = query.trim();
     if (!text || finding) return;
@@ -279,7 +285,6 @@ export default function LearnPage() {
 
     const lower = text.toLowerCase();
 
-    // 1) Greeting / noise
     if (isGreeting(text)) {
       setFinderMsgs((m) => [
         ...m,
@@ -294,15 +299,26 @@ export default function LearnPage() {
       return;
     }
 
-    // 2) Lesson-first match using keywords + title
     const matched = LESSONS.find((l) => {
       const kw = l.keywords || [];
-      return kw.some((k) => lower.includes(k.toLowerCase())) ||
+      return (
+        kw.some((k) => lower.includes(k.toLowerCase())) ||
         l.titleEn.toLowerCase().includes(lower) ||
-        l.titleNe.toLowerCase().includes(lower);
+        l.titleNe.toLowerCase().includes(lower)
+      );
     });
 
+    let wikiContext: any = null;
+    let lessonContext: any = null;
+
     if (matched) {
+      lessonContext = {
+        lesson: {
+          title: isNe ? matched.titleNe : matched.titleEn,
+          body: isNe ? matched.bodyNe : matched.bodyEn,
+          takeaway: isNe ? matched.takeawayNe : matched.takeawayEn,
+        },
+      };
       setFinderMsgs((m) => [
         ...m,
         {
@@ -313,30 +329,60 @@ export default function LearnPage() {
           lessonMatch: matched,
         },
       ]);
-      setFinding(false);
-      return;
+    } else {
+      try {
+        const res = await fetch(
+          `/api/learn/finder?q=${encodeURIComponent(text)}&lang=${isNe ? "ne" : "en"}`
+        );
+        const json = await res.json();
+        const results: FinderResult[] = json.results || [];
+        if (results.length > 0) {
+          wikiContext = {
+            wiki: results.slice(0, 2).map((r) => ({
+              title: r.title,
+              extract: r.extract,
+            })),
+          };
+          setFinderMsgs((m) => [
+            ...m,
+            {
+              role: "bot",
+              text: isNe
+                ? `Wikipedia मा "${text}" सँग सम्बन्धित नतिजा:`
+                : `Wikipedia results related to "${text}":`,
+              results: results.slice(0, 2),
+            },
+          ]);
+        }
+      } catch {}
     }
 
-    // 3) Wikipedia search for finance terms
+    // Ask Ollama (local) or Groq to synthesize an answer
     try {
-      const res = await fetch(
-        `/api/learn/finder?q=${encodeURIComponent(text)}&lang=${isNe ? "ne" : "en"}`
-      );
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: text,
+          lang: isNe ? "ne" : "en",
+          context: {
+            ...(lessonContext || {}),
+            ...(wikiContext || {}),
+            source: "learn-finder",
+          },
+        }),
+      });
       const json = await res.json();
-      const results: FinderResult[] = json.results || [];
-
-      if (results.length > 0) {
+      if (json.answer) {
         setFinderMsgs((m) => [
           ...m,
           {
             role: "bot",
-            text: isNe
-              ? `Wikipedia मा "${text}" सँग सम्बन्धित नतिजा:`
-              : `Wikipedia results related to "${text}":`,
-            results: results.slice(0, 2),
+            text: json.answer,
+            provider: json.usedProvider,
           },
         ]);
-      } else {
+      } else if (!matched && !wikiContext) {
         setFinderMsgs((m) => [
           ...m,
           {
@@ -348,10 +394,12 @@ export default function LearnPage() {
         ]);
       }
     } catch {
-      setFinderMsgs((m) => [
-        ...m,
-        { role: "bot", text: isNe ? "खोजी गर्न सकिएन।" : "Search failed." },
-      ]);
+      if (!matched && !wikiContext) {
+        setFinderMsgs((m) => [
+          ...m,
+          { role: "bot", text: isNe ? "खोजी गर्न सकिएन।" : "Search failed." },
+        ]);
+      }
     } finally {
       setFinding(false);
     }
@@ -383,7 +431,6 @@ export default function LearnPage() {
                     </span>
                     <BookOpen size={14} className="text-slate-300" />
                   </div>
-
                   <h2 className="font-bold text-lg text-[#0F172A] mt-2">
                     {isNe ? l.titleNe : l.titleEn}
                   </h2>
@@ -408,9 +455,7 @@ export default function LearnPage() {
                     <p className="text-slate-400">{isNe ? "लोड हुँदैछ..." : "Loading..."}</p>
                   ) : w?.extract ? (
                     <>
-                      <p className="text-slate-600 leading-relaxed line-clamp-4">
-                        {w.extract}
-                      </p>
+                      <p className="text-slate-600 leading-relaxed line-clamp-4">{w.extract}</p>
                       {w.url && (
                         <a
                           href={w.url}
@@ -484,7 +529,7 @@ export default function LearnPage() {
         </div>
       </div>
 
-      {/* Floating Finance Finder Bot */}
+      {/* Floating Finance Finder Bot (RAG via Ollama/Groq) */}
       <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
         {open && (
           <div className="w-[360px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
@@ -496,7 +541,9 @@ export default function LearnPage() {
                     {isNe ? "फाइनान्स फाइन्डर" : "Finance Topic Finder"}
                   </p>
                   <p className="text-[10px] text-blue-100">
-                    {isNe ? "शब्द खोज्नुहोस् — Wikipedia बाट" : "Search any finance term via Wikipedia"}
+                    {isNe
+                      ? "शब्द खोज्नुहोस् — Wikipedia + AI सँग"
+                      : "Search finance terms — Wikipedia + AI"}
                   </p>
                 </div>
               </div>
@@ -565,18 +612,25 @@ export default function LearnPage() {
                             {r.title}
                             <ExternalLink size={10} />
                           </a>
-                          <p className="text-[11px] text-slate-600 mt-1 line-clamp-4">
-                            {r.extract}
-                          </p>
+                          <p className="text-[11px] text-slate-600 mt-1 line-clamp-4">{r.extract}</p>
                         </div>
                       ))}
                     </div>
+                  )}
+
+                  {m.provider && (
+                    <span className="inline-block mt-1.5 text-[9px] px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] font-semibold">
+                      {m.provider === "ollama" ? "Ollama (local)" : m.provider}
+                    </span>
                   )}
                 </div>
               ))}
 
               {finding && (
-                <div className="text-xs text-slate-400">
+                <div className="text-xs text-slate-400 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-bounce" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-bounce" style={{ animationDelay: "0.15s" }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-bounce" style={{ animationDelay: "0.3s" }} />
                   {isNe ? "खोज्दैछ..." : "Searching..."}
                 </div>
               )}
