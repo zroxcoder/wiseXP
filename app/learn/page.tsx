@@ -275,7 +275,6 @@ export default function LearnPage() {
     }
   }
 
-  // RAG Flow: greeting → lesson → Wikipedia → Ollama/Groq synthesis
   async function runFinder(query: string) {
     const text = query.trim();
     if (!text || finding) return;
@@ -357,7 +356,6 @@ export default function LearnPage() {
       } catch {}
     }
 
-    // Ask Ollama (local) or Groq to synthesize an answer
     try {
       const res = await fetch("/api/ai", {
         method: "POST",
@@ -529,7 +527,6 @@ export default function LearnPage() {
         </div>
       </div>
 
-      {/* Floating Finance Finder Bot (RAG via Ollama/Groq) */}
       <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
         {open && (
           <div className="w-[360px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
@@ -542,8 +539,8 @@ export default function LearnPage() {
                   </p>
                   <p className="text-[10px] text-blue-100">
                     {isNe
-                      ? "शब्द खोज्नुहोस् — Wikipedia + AI सँग"
-                      : "Search finance terms — Wikipedia + AI"}
+                      ? "शब्द खोज्नुहोस् "
+                      : "Search finance terms"}
                   </p>
                 </div>
               </div>
@@ -658,7 +655,7 @@ export default function LearnPage() {
         <button
           onClick={() => setOpen((o) => !o)}
           className="w-14 h-14 rounded-full bg-[#2563EB] text-white shadow-lg hover:bg-[#1D4ED8] flex items-center justify-center transition"
-          title={isNe ? "फाइनान्स फाइन्डर" : "Finance Topic Finder"}
+          title={isNe ? "फाइनान्स फाइन्डर" : "Finance Learning"}
         >
           {open ? <X size={22} /> : <MessageCircle size={22} />}
         </button>

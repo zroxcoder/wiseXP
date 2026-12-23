@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
 
     let enriched: any = { ...(context || {}) };
 
-    // Enrich with live NRB snapshot
+    
     try {
       if (!enriched.nrbSnapshot) {
         const nrbRes = await fetch(
@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
       }
     } catch {}
 
-    // 1) Try Groq first (strongest model)
+    
     try {
       console.log(`[ai] groq... (replyLang=${replyLang})`);
       const answer = await callGroq(question, enriched, replyLang);
@@ -182,7 +182,7 @@ export async function POST(req: NextRequest) {
       console.warn(`[ai] groq FAILED: ${e?.message || e}`);
     }
 
-    // 2) Fallback to local Ollama
+  
     try {
       console.log(`[ai] ollama... (replyLang=${replyLang})`);
       const answer = await callOllama(question, enriched, replyLang);

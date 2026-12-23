@@ -65,7 +65,7 @@ export default function FreelancerPage() {
   const [note, setNote] = useState("");
   const [wiseLive, setWiseLive] = useState<{ rate: number; fee: number } | null>(null);
 
-  // Invoice form
+  
   const [invoiceLang, setInvoiceLang] = useState<"en" | "ne">(lang);
   const [clientName, setClientName] = useState("");
   const [clientCountry, setClientCountry] = useState("");
@@ -91,7 +91,6 @@ export default function FreelancerPage() {
     if (!dueDate)
       setDueDate(new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10));
     setPreviewInvoiceNo(makeInvoiceNo());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fmt = (n: number, max = 2) =>
@@ -99,7 +98,6 @@ export default function FreelancerPage() {
       maximumFractionDigits: max,
     }).format(Number.isFinite(n) ? n : 0);
 
-  // Load all NRB rates
   useEffect(() => {
     let cancelled = false;
     async function loadAll() {
@@ -113,7 +111,6 @@ export default function FreelancerPage() {
     return () => { cancelled = true; };
   }, []);
 
-  // NRB rate for currency
   useEffect(() => {
     let cancelled = false;
     async function loadNrb() {
@@ -176,7 +173,6 @@ export default function FreelancerPage() {
 
   useEffect(() => {
     if (!nrbLoading && amount > 0) refreshQuotes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currency, amount, nrbLoading]);
 
   const nrbRefNpr = amount * nrbUnitRate;
@@ -352,8 +348,8 @@ export default function FreelancerPage() {
 
     <div style="margin-top:18px;padding-top:12px;border-top:1px solid #F1F5F9;font-size:10px;color:#94A3B8;">
       ${isNeR
-        ? "यो wiseXP बाट तयार गरिएको अनुमानित इनभ्वाइस हो। वास्तविक भुक्तानी क्लाइन्ट र बैंकमा निर्भर हुन्छ।"
-        : "Generated with wiseXP. Payout estimates are indicative; actual bank credit depends on client and bank."}
+        ? ""
+        : ""}
     </div>
   </div>
 </div>`;
@@ -711,7 +707,7 @@ export default function FreelancerPage() {
                       <input
                         value={clientName}
                         onChange={(e) => setClientName(e.target.value)}
-                        placeholder={isNe ? "जस्तै: Acme Inc." : "e.g. Acme Inc."}
+                        placeholder={isNe ? "" : ""}
                         className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/20"
                       />
                     </div>
@@ -722,7 +718,7 @@ export default function FreelancerPage() {
                       <input
                         value={clientCountry}
                         onChange={(e) => setClientCountry(e.target.value)}
-                        placeholder={isNe ? "जस्तै: USA" : "e.g. USA"}
+                        placeholder={isNe ? "" : ""}
                         className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/20"
                       />
                     </div>
@@ -768,8 +764,8 @@ export default function FreelancerPage() {
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder={
                       isNe
-                        ? "जस्तै: वेब डेभलपमेन्ट — डिसेम्बर २०२६"
-                        : "e.g. Web development — December 2026"
+                        ? ""
+                        : ""
                     }
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
                   />
@@ -778,8 +774,8 @@ export default function FreelancerPage() {
                     onChange={(e) => setInvoiceNotes(e.target.value)}
                     placeholder={
                       isNe
-                        ? "भुक्तानी सर्त वा नोट (वैकल्पिक)"
-                        : "Payment terms or note (optional)"
+                        ? "भुक्तानी सर्त "
+                        : "Payment terms "
                     }
                     className="w-full mt-2 border border-slate-200 rounded-lg px-3 py-2 text-sm"
                   />

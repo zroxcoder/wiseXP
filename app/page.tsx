@@ -164,7 +164,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Today's NRB Benchmark card — no LIVE badge */}
+          {/* */}
           <div className="lg:col-span-5">
             <div className="rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md p-5 space-y-3">
               <p className="text-xs font-semibold text-blue-100 flex items-center gap-1.5">
@@ -195,7 +195,7 @@ export default function HomePage() {
       </header>
 
       <div className="max-w-[1200px] mx-auto px-6 lg:px-10 py-8 space-y-8">
-        {/* HOW WISEXP WORKS — explains features + calculation rules */}
+        {/* */}
         <section className="card p-5 lg:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-bold text-base lg:text-lg text-[#0F172A]">
@@ -223,7 +223,7 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* How calculation works - compact formula chips */}
+          {/* */}
           <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2 text-[11px] text-slate-600">
             <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200">
               {isNe ? "NRB सन्दर्भ = (रकम ÷ इकाइ) × खरिद दर" : "NRB ref = (amount ÷ unit) × buying rate"}
@@ -237,7 +237,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* FEATURE CARDS */}
+        {/* */}
         <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {featureCards.map((f) => (
             <Link

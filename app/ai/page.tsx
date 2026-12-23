@@ -231,9 +231,6 @@ export default function AIPage() {
         {/* */}
         {messages.length === 0 && (
           <div className="mb-4">
-            <p className="text-xs font-medium text-slate-500 mb-2">
-              {isNe ? "छिटो प्रश्न छान्नुहोस्:" : "Try a quick question:"}
-            </p>
             <div className="flex flex-wrap gap-2">
               {starters.map((s, i) => (
                 <button
@@ -263,8 +260,8 @@ export default function AIPage() {
               </p>
               <p className="text-xs mt-1 max-w-md mx-auto">
                 {isNe
-                  ? "जस्तै: शुल्क कसरी बचत गर्ने, पैसा कसरी लगानी गर्ने, वा मेरो ट्रान्सफरको हिसाब बुझाउनुहोस्।"
-                  : "e.g. how to save on fees, how to save & invest money, or explain my saved transfer."}
+                  ? ""
+                  : ""}
               </p>
             </div>
           ) : (
@@ -372,8 +369,8 @@ export default function AIPage() {
             }}
             placeholder={
               isNe
-                ? "अंग्रेजी वा नेपालीमा सोध्नुहोस्... जस्तै: पैसा कसरी बचत गर्ने?"
-                : "Ask in English or Nepali... e.g. How can I save money?"
+                ? "अंग्रेजी वा नेपालीमा सोध्नुहोस्..."
+                : "Ask in English or Nepali..."
             }
             className="flex-1 border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/20"
           />
@@ -390,8 +387,8 @@ export default function AIPage() {
         <div className="flex items-center justify-between mt-3 text-xs text-slate-400">
           <span>
             {isNe
-              ? "सुझाव: रकम र मुद्रा उल्लेख गर्दा राम्रो उत्तर पाइन्छ।"
-              : "Tip: include amount and currency for more precise answers."}
+              ? ""
+              : ""}
           </span>
           {messages.length > 0 && (
             <button
@@ -406,4 +403,5 @@ export default function AIPage() {
     </main>
   );
 }
+
 

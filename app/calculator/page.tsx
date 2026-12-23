@@ -17,7 +17,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-type Direction = "inbound" | "outbound"; // inbound: Foreign -> Nepal | outbound: Nepal -> Foreign
+type Direction = "inbound" | "outbound";
 
 type ProviderRow = {
   id: string;
@@ -55,7 +55,7 @@ export default function CalculatorPage() {
   const [amountInput, setAmountInput] = useState<string>("500");
   const amount = Number(amountInput) || 0;
 
-  const [currency, setCurrency] = useState("USD"); // foreign currency (inbound: sending | outbound: receiving)
+  const [currency, setCurrency] = useState("USD");
   const [nrbBuy, setNrbBuy] = useState<number | null>(null);
   const [nrbSell, setNrbSell] = useState<number | null>(null);
   const [nrbUnit, setNrbUnit] = useState<number>(1);
@@ -144,7 +144,7 @@ export default function CalculatorPage() {
     };
   }, [currency]);
 
-  // Reference rate: inbound uses NRB buying, outbound uses NRB selling
+
   const effectiveBuy = nrbBuy ?? (Number(manualNrb) || 0);
   const effectiveSell = nrbSell ?? (Number(manualNrb) || 0);
   const refRateNprPerUnit =
@@ -184,7 +184,7 @@ export default function CalculatorPage() {
 
   useEffect(() => {
     if (!nrbLoading && amount > 0 && direction === "inbound") refreshQuotes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    
   }, [currency, amount, nrbLoading, direction]);
 
   // Calculate results for both directions
@@ -195,7 +195,6 @@ export default function CalculatorPage() {
     const arr = providers.map((p) => {
       let fixedFee = p.fixedFeeUsd * usdToSelected;
 
-      // Remitly tiered USD fee (single tier now — no delivery mode selector)
       if (p.isRemitly) {
         const usdAmount = amount / usdToSelected;
         const usdFee = usdAmount >= 500 ? 0 : 1.99;
@@ -211,7 +210,6 @@ export default function CalculatorPage() {
         ? p.manualRate
         : refRateNprPerUnit * (1 - p.fxMarkup / 100);
 
-      // Wise live quote for inbound only (Wise rate is NPR per unit)
       if (p.isWise && wiseLive && wiseLive.rate > 0 && isInbound) {
         pctFee = 0;
         fixedFee = wiseLive.fee * usdToSelected;
@@ -227,14 +225,11 @@ export default function CalculatorPage() {
       let diffPct: number;
 
       if (isInbound) {
-        // Foreign -> NPR: net NPR received
         netReceived = afterFees * providerRate;
         effectiveRate = amount > 0 ? netReceived / amount : 0;
         diffNpr = netReceived - refNpr;
         diffPct = refNpr > 0 ? (diffNpr / refNpr) * 100 : 0;
       } else {
-        // Nepal -> Foreign: NPR sent -> foreign received
-        // providerRate is NPR per 1 foreign unit
         netReceived = providerRate > 0 ? afterFees / providerRate : 0;
         effectiveRate = amount > 0 ? netReceived / amount : 0;
         const refForeign = refRateNprPerUnit > 0 ? amount / refRateNprPerUnit : 0;
@@ -340,8 +335,8 @@ export default function CalculatorPage() {
       `${isNeR ? "NRB सँग फरक" : "vs NRB"}: ${selectedResult.diffNpr >= 0 ? "+" : ""}${fmt(selectedResult.diffNpr)} (${fmt(selectedResult.diffPct)}%)`,
       "----------------------------------------",
       isNeR
-        ? "नोट: यो wiseXP बाट तयार गरिएको अनुमानित हिसाब हो, प्रमाणित बैंक स्टेटमेन्ट होइन।"
-        : "Note: Estimate only — user-entered record from wiseXP, not a verified bank statement.",
+        ? ""
+        : "",
     ].join("\n");
   }
 
@@ -408,9 +403,9 @@ export default function CalculatorPage() {
       <Header title={t.calc.title} subtitle={t.calc.subtitle} />
 
       <div className="p-5 lg:p-6 max-w-[1440px] mx-auto grid grid-cols-1 xl:grid-cols-12 gap-5">
-        {/* LEFT: INPUTS */}
+        {/**/}
         <section className="xl:col-span-5 card p-5 space-y-4">
-          {/* Direction toggle */}
+          {/**/}
           <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
             <button
               onClick={() => setDirection("inbound")}
@@ -475,7 +470,7 @@ export default function CalculatorPage() {
             </div>
           </div>
 
-          {/* Receive currency */}
+          {/* */}
           <div>
             <label className="text-xs font-medium text-slate-500">
               {isInbound
@@ -506,7 +501,7 @@ export default function CalculatorPage() {
             )}
           </div>
 
-          {/* NRB reference */}
+          {/* */}
           <div>
             <label className="text-xs font-medium text-slate-500">
               {t.calc.nrbReference} (
@@ -544,7 +539,7 @@ export default function CalculatorPage() {
             )}
           </div>
 
-          {/* Provider fee assumptions */}
+          {/* */}
           <div className="pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-semibold">{t.calc.feeAssumptions}</p>
@@ -617,7 +612,7 @@ export default function CalculatorPage() {
           </div>
         </section>
 
-        {/* MIDDLE: CARDS + MATRIX */}
+        {/* */}
         <section className="xl:col-span-4 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             {results.map((r) => (
@@ -697,7 +692,7 @@ export default function CalculatorPage() {
           </div>
         </section>
 
-        {/* RIGHT: RECEIPT */}
+        {/* */}
         <section className="xl:col-span-3 space-y-4">
           <div className="card p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -800,8 +795,8 @@ export default function CalculatorPage() {
 
               <p className="text-[10px] text-slate-400 border-t border-slate-100 pt-2 leading-snug">
                 {receiptLang === "ne"
-                  ? "नोट: यो wiseXP बाट तयार गरिएको अनुमानित हिसाब हो, प्रमाणित बैंक स्टेटमेन्ट होइन।"
-                  : "Note: Estimate only — user-entered record from wiseXP, not a verified bank statement."}
+                  ? ""
+                  : ""}
               </p>
             </div>
 

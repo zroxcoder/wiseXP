@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const base = searchParams.get("base") || "USD";
-  const quote = searchParams.get("quote") || "NPR"; // Frankfurter has no NPR
+  const quote = searchParams.get("quote") || "NPR";
   const from = searchParams.get("from");
   const to = searchParams.get("to");
 
