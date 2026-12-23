@@ -44,7 +44,7 @@ export default function ConverterPage() {
       maximumFractionDigits: max,
     }).format(Number.isFinite(n) ? n : 0);
 
-  // 
+  
   useEffect(() => {
     let cancelled = false;
     async function loadAll() {
@@ -62,14 +62,14 @@ export default function ConverterPage() {
     };
   }, []);
 
-  // 
+  
   useEffect(() => {
     let cancelled = false;
     async function load() {
       setLoading(true);
       setSource("");
       try {
-        // 
+        
         if (to === "NPR" && from !== "NPR") {
           const res = await fetch("/api/rates/nrb");
           const json = await res.json();
@@ -89,7 +89,7 @@ export default function ConverterPage() {
           return;
         }
 
-        // 
+      
         if (from === "NPR" && to !== "NPR") {
           const res = await fetch("/api/rates/nrb");
           const json = await res.json();
@@ -110,7 +110,7 @@ export default function ConverterPage() {
           return;
         }
 
-        // 
+       
         if (from !== "NPR" && to !== "NPR") {
           const res = await fetch(`/api/rates/history?base=${from}&quote=${to}`);
           const json = await res.json();
@@ -138,7 +138,7 @@ export default function ConverterPage() {
     };
   }, [from, to, isNe]);
 
-  // 
+
   useEffect(() => {
     let cancelled = false;
     async function loadHistory() {
@@ -326,7 +326,6 @@ export default function ConverterPage() {
             </div>
           </div>
 
-          {/* Quick amount chips */}
           <div className="flex flex-wrap gap-2 mt-4">
             {[100, 500, 1000, 5000].map((v) => (
               <button
@@ -343,7 +342,6 @@ export default function ConverterPage() {
             ))}
           </div>
 
-          {/* Result + summary */}
           <div className="mt-5 pt-5 border-t border-slate-100 grid lg:grid-cols-12 gap-5 items-center">
             <div className="lg:col-span-7">
               <p className="text-xs text-slate-500">
@@ -397,7 +395,6 @@ export default function ConverterPage() {
           </div>
         </section>
 
-        {/* MIDDLE: 30-DAY HISTORY CHART */}
         <section className="card p-5 lg:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
@@ -478,7 +475,6 @@ export default function ConverterPage() {
           </div>
         </section>
 
-        {/* BOTTOM: QUICK MULTI-CURRENCY TABLE */}
         {allNrbRates.length > 0 && (
           <section className="card p-5 lg:p-6 overflow-x-auto">
             <h2 className="text-sm font-bold text-[#0F172A] mb-3">
@@ -506,7 +502,6 @@ export default function ConverterPage() {
                   const sell = Number(r.sell);
                   const nprPerUnitBuy = buy / u;
 
-                  // only meaningful when from === NPR; otherwise skip complex cross
                   const eq =
                     from === "NPR"
                       ? nprPerUnitBuy > 0

@@ -149,7 +149,6 @@ export default function TrackerPage() {
         }
       />
 
-      {/* KPI Cards */}
       <section className="px-5 lg:px-6 -mt-4 grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1440px] mx-auto">
         {[
           { label: isNe ? "कुल पठाइएको" : "Total Sent", value: `NPR ${fmt(totalSentNpr)}` },
@@ -164,7 +163,6 @@ export default function TrackerPage() {
         ))}
       </section>
 
-      {/* Table */}
       <section className="p-5 lg:p-6 max-w-[1440px] mx-auto">
         <div className="card overflow-hidden">
           {/* Toolbar */}
@@ -316,7 +314,6 @@ export default function TrackerPage() {
         </div>
       </section>
 
-      {/* View Receipt Modal */}
       {viewing && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">

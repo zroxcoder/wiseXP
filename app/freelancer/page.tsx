@@ -547,9 +547,7 @@ export default function FreelancerPage() {
           </div>
         </section>
 
-        {/* RIGHT */}
         <section className="xl:col-span-8 space-y-5">
-          {/* Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {results.map((r) => (
               <div
@@ -584,7 +582,6 @@ export default function FreelancerPage() {
             ))}
           </div>
 
-          {/* Matrix */}
           <div className="card overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-50 text-slate-500">
@@ -654,7 +651,6 @@ export default function FreelancerPage() {
             </div>
           )}
 
-          {/* Invoice Generator */}
           <div className="card overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
               <div className="flex items-center gap-3">
@@ -693,7 +689,6 @@ export default function FreelancerPage() {
             </div>
 
             <div className="p-5 grid lg:grid-cols-12 gap-6">
-              {/* FORM */}
               <div className="lg:col-span-6 space-y-4">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2">
@@ -806,7 +801,6 @@ export default function FreelancerPage() {
                 )}
               </div>
 
-              {/* LIVE PREVIEW */}
               <div className="lg:col-span-6">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2">
                   {isNe ? "प्रिभ्यू" : "Preview"}
@@ -876,7 +870,6 @@ export default function FreelancerPage() {
         </section>
       </div>
 
-      {/* Invoice preview modal */}
       {viewingInvoice && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl space-y-4">

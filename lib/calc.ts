@@ -4,11 +4,11 @@ export type ProviderAssumption = {
   id: string;
   name: string;
   color: string;
-  pctFee: number;       // e.g. 1.20 (%)
-  fixedFee: number;     // in sending currency
-  fxMarkup: number;     // e.g. 0.50 (%)
-  manualRate?: number;  // optional manual provider quote (NPR per unit)
-  manualActualReceived?: number; // optional user-entered actual received
+  pctFee: number;       
+  fixedFee: number;     
+  fxMarkup: number;    
+  manualRate?: number;  
+  manualActualReceived?: number; 
 };
 
 export type ProviderResult = {
@@ -21,8 +21,8 @@ export type ProviderResult = {
   fxRate: number;
   fxMarkup: number;
   fxCost: number;
-  netReceived: number; // in NPR
-  effectiveRate: number; // NPR per 1 sending currency unit
+  netReceived: number; 
+  effectiveRate: number;
   diffFromNrbNpr: number;
   diffFromNrbPct: number;
   badge?: "highest" | "second" | null;
@@ -31,7 +31,7 @@ export type ProviderResult = {
 export type CalcInput = {
   amount: number;
   sendingCurrency: string;
-  nrbRate: NrbRate; // buying rate + unit for sendingCurrency
+  nrbRate: NrbRate; 
 };
 
 export function calculateProvider(
@@ -40,14 +40,14 @@ export function calculateProvider(
 ): ProviderResult {
   const { amount, nrbRate } = input;
 
-  // Reference NPR from NRB buying rate honoring unit
-  const nrbUnitRate = nrbRate.buy / nrbRate.currency.unit; // NPR per 1 foreign unit
+   
+  const nrbUnitRate = nrbRate.buy / nrbRate.currency.unit; 
 
-  // Apply % fee then fixed fee
+  
   const pctFeeAmount = (amount * p.pctFee) / 100;
   const afterFees = Math.max(0, amount - pctFeeAmount - p.fixedFee);
 
-  // Provider rate: either manual quote or NRB minus FX markup
+  
   const providerRate = p.manualRate
     ? p.manualRate
     : nrbUnitRate * (1 - p.fxMarkup / 100);
@@ -55,7 +55,6 @@ export function calculateProvider(
   const netFromRate = afterFees * providerRate;
   const netReceived = p.manualActualReceived ?? netFromRate;
 
-  // FX cost vs NRB reference on the after-fee amount
   const nrbRefAfterFees = afterFees * nrbUnitRate;
   const fxCost = Math.max(0, nrbRefAfterFees - netFromRate);
 

@@ -36,7 +36,7 @@ class WiseXPDB extends Dexie {
   invoices!: Table<SavedInvoice, number>;
 
   constructor() {
-    super("wisexp-db-v2"); // new DB name avoids v1/v2 migration issue
+    super("wisexp-db-v2");
     this.version(1).stores({
       transfers: "++id, createdAt, providerName, sendingCurrency, type",
       invoices: "++id, createdAt, clientName, invoiceNo",

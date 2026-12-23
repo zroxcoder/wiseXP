@@ -16,7 +16,7 @@ function ymd(d: Date): string {
 
 type NrbDay = { date: string; rates: any[] };
 
-// ---- In-memory cache (10 minutes) ----
+
 let cached: { at: number; rates: NrbRate[] } | null = null;
 let inflight: Promise<NrbRate[]> | null = null;
 const CACHE_MS = 10 * 60 * 1000;
@@ -25,7 +25,7 @@ async function fetchRange(from: string, to: string): Promise<NrbDay[]> {
   const params = new URLSearchParams({ page: "1", per_page: "100", from, to });
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12000); // 12s timeout
+  const timer = setTimeout(() => ctrl.abort(), 12000);
 
   try {
     const res = await fetch(`${NRB_BASE}?${params.toString()}`, {
@@ -96,12 +96,12 @@ async function fetchLatestFromNrb(): Promise<NrbRate[]> {
 export async function fetchNrbRates(): Promise<NrbRate[]> {
   const now = Date.now();
 
-  // 1) Fresh cache
+  
   if (cached && now - cached.at < CACHE_MS) {
     return cached.rates;
   }
 
-  // 2) Shared in-flight request (dedupe parallel calls)
+
   if (inflight) return inflight;
 
   inflight = (async () => {
@@ -110,7 +110,7 @@ export async function fetchNrbRates(): Promise<NrbRate[]> {
       cached = { at: Date.now(), rates };
       return rates;
     } catch (e) {
-      // 3) Stale cache fallback — better to show yesterday's rate than 502
+      
       if (cached) return cached.rates;
       throw e;
     } finally {

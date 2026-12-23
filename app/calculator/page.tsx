@@ -187,7 +187,6 @@ export default function CalculatorPage() {
     
   }, [currency, amount, nrbLoading, direction]);
 
-  // Calculate results for both directions
   const results = useMemo(() => {
     const isInbound = direction === "inbound";
     const refNpr = amount * refRateNprPerUnit;

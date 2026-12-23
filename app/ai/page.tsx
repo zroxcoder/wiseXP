@@ -245,7 +245,7 @@ export default function AIPage() {
           </div>
         )}
 
-        {/* Chat area */}
+        {/* */}
         <div
           ref={scrollRef}
           className="card flex-1 p-5 space-y-4 overflow-y-auto min-h-[360px] max-h-[60vh]"

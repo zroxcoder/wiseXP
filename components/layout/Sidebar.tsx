@@ -65,7 +65,6 @@ export default function Sidebar() {
           </div>
         </div>
 
-        {/* Nav links */}
         <nav className="space-y-1">
           {links.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
@@ -95,7 +94,6 @@ export default function Sidebar() {
         </nav>
       </div>
 
-      {/* Footer brand card */}
       <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#EFF6FF] to-white border border-blue-100 p-3.5">
         <p className="text-[11px] uppercase tracking-wide font-bold text-[#2563EB] mb-1">
           wiseXP
