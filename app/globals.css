@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root {
   --midnight: #0F172A;
@@ -58,3 +58,6 @@ body {
   padding: 2px 8px;
   border-radius: 999px;
 }
+/* Safe areas for notched phones */
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }

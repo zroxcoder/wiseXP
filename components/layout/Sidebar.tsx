@@ -1,4 +1,5 @@
 ﻿"use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLang } from "@/lib/i18n/LanguageContext";
@@ -10,12 +11,29 @@ import {
   Repeat,
   Sparkles,
   BookOpen,
+  Menu,
+  X,
 } from "lucide-react";
 
 export default function Sidebar() {
   const { t, lang, setLang } = useLang();
   const pathname = usePathname();
   const isNe = lang === "ne";
+  const [open, setOpen] = useState(false);
+
+  // Close drawer when route changes
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // Lock body scroll while drawer open on mobile
+  useEffect(() => {
+    if (open) document.body.style.overflow = "hidden";
+    else document.body.style.overflow = "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   const links = [
     { href: "/", label: t.nav.home, icon: Home },
@@ -31,13 +49,22 @@ export default function Sidebar() {
     { href: "/learn", label: t.nav.learn, icon: BookOpen },
   ];
 
-  return (
-    <aside className="w-64 flex-shrink-0 sticky top-0 h-screen bg-white border-r border-slate-200 flex flex-col justify-between p-4 overflow-y-auto">
+  const SidebarInner = (
+    <aside className="w-64 h-full bg-white border-r border-slate-200 flex flex-col justify-between p-4 overflow-y-auto">
       <div>
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 px-2 py-3 mb-4">
-          <img src="/logo.svg" alt="wiseXP" className="h-9" />
-        </Link>
+        <div className="flex items-center justify-between px-2 py-3 mb-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <img src="/logo.svg" alt="wiseXP" className="h-9" />
+          </Link>
+          <button
+            onClick={() => setOpen(false)}
+            className="lg:hidden text-slate-500 hover:text-slate-800"
+            aria-label="Close menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
 
         {/* Language Switcher */}
         <div className="mb-4 px-1">
@@ -65,6 +92,7 @@ export default function Sidebar() {
           </div>
         </div>
 
+        {/* Nav */}
         <nav className="space-y-1">
           {links.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
@@ -94,16 +122,20 @@ export default function Sidebar() {
         </nav>
       </div>
 
-      <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#EFF6FF] to-white border border-blue-100 p-3.5">
-        <p className="text-[11px] uppercase tracking-wide font-bold text-[#2563EB] mb-1">
-          wiseXP
-        </p>
-        <p className="text-xs text-slate-600 leading-snug">
-          {isNe
-            ? "हरेक ट्रान्सफरलाई सार्थक बनाउनुहोस्।"
-            : "Make every transfer count."}
-        </p>
-              <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5 px-1">
+      {/* Legal links + Brand */}
+      <div className="mt-6">
+        <div className="rounded-2xl bg-gradient-to-br from-[#EFF6FF] to-white border border-blue-100 p-3.5">
+          <p className="text-[11px] uppercase tracking-wide font-bold text-[#2563EB] mb-1">
+            wiseXP
+          </p>
+          <p className="text-xs text-slate-600 leading-snug">
+            {isNe
+              ? "हरेक ट्रान्सफरलाई सार्थक बनाउनुहोस्।"
+              : "Make every transfer count."}
+          </p>
+        </div>
+
+        <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5 px-1">
           <Link href="/about" className="block text-[11px] text-slate-500 hover:text-[#2563EB]">
             {isNe ? "हाम्रोबारे" : "About"}
           </Link>
@@ -120,5 +152,36 @@ export default function Sidebar() {
       </div>
     </aside>
   );
-}
 
+  return (
+    <>
+      {/* Mobile top bar with hamburger */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between safe-top">
+        <Link href="/" className="flex items-center gap-2">
+          <img src="/logo.svg" alt="wiseXP" className="h-7" />
+        </Link>
+        <button
+          onClick={() => setOpen(true)}
+          className="w-10 h-10 rounded-lg border border-slate-200 flex items-center justify-center text-slate-700"
+          aria-label="Open menu"
+        >
+          <Menu size={20} />
+        </button>
+      </div>
+
+      {/* Desktop sidebar (sticky) */}
+      <div className="hidden lg:block sticky top-0 h-screen flex-shrink-0">{SidebarInner}</div>
+
+      {/* Mobile drawer */}
+      {open && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setOpen(false)}
+          />
+          <div className="relative h-full w-64 max-w-[80vw]">{SidebarInner}</div>
+        </div>
+      )}
+    </>
+  );
+}
