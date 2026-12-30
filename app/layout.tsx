@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import Sidebar from "@/components/layout/Sidebar";
+import Footer from "@/components/layout/Footer";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const devanagari = Noto_Sans_Devanagari({
@@ -28,10 +29,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <LanguageProvider>
           <div className="flex min-h-screen">
             <Sidebar />
-            <div className="flex-1 min-w-0">{children}</div>
+            <div className="flex-1 min-w-0 flex flex-col min-h-screen"><div className="flex-1">{children}</div><Footer /></div>
           </div>
         </LanguageProvider>
       </body>
     </html>
   );
 }
+

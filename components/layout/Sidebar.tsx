@@ -103,7 +103,22 @@ export default function Sidebar() {
             ? "हरेक ट्रान्सफरलाई सार्थक बनाउनुहोस्।"
             : "Make every transfer count."}
         </p>
+              <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5 px-1">
+          <Link href="/about" className="block text-[11px] text-slate-500 hover:text-[#2563EB]">
+            {isNe ? "हाम्रोबारे" : "About"}
+          </Link>
+          <Link href="/privacy" className="block text-[11px] text-slate-500 hover:text-[#2563EB]">
+            {isNe ? "गोपनीयता नीति" : "Privacy Policy"}
+          </Link>
+          <Link href="/terms" className="block text-[11px] text-slate-500 hover:text-[#2563EB]">
+            {isNe ? "सर्तहरू" : "Terms & Conditions"}
+          </Link>
+          <Link href="/disclaimer" className="block text-[11px] text-slate-500 hover:text-[#2563EB]">
+            {isNe ? "अस्वीकरण" : "Disclaimer"}
+          </Link>
+        </div>
       </div>
     </aside>
   );
 }
+
